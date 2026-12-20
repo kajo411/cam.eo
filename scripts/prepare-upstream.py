@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply minimal LEICAM branding to a clean Open Camera checkout."""
+"""Apply minimal leicam branding to a clean Open Camera checkout."""
 
 from pathlib import Path
 import re
@@ -21,14 +21,14 @@ gradle_file.write_text(gradle.replace(old_id, new_id, 1), encoding="utf-8")
 
 manifest = manifest_file.read_text(encoding="utf-8")
 if 'android:label="@string/app_name"' in manifest:
-    manifest = manifest.replace('android:label="@string/app_name"', 'android:label="LEICAM"', 1)
+    manifest = manifest.replace('android:label="@string/app_name"', 'android:label="leicam"', 1)
 elif 'android:label="Open Camera"' in manifest:
-    manifest = manifest.replace('android:label="Open Camera"', 'android:label="LEICAM"', 1)
+    manifest = manifest.replace('android:label="Open Camera"', 'android:label="leicam"', 1)
 else:
     raise SystemExit("Expected app label was not found in AndroidManifest.xml.")
 manifest_file.write_text(manifest, encoding="utf-8")
 
-# Add a Leica-inspired, original LEICAM overlay while retaining Open Camera's
+# Add a Leica-inspired, original leicam overlay while retaining Open Camera's
 # tested capture pipeline and hidden native controls as the compatibility layer.
 activity_file = root / "app" / "src" / "main" / "java" / "net" / "sourceforge" / "opencamera" / "MainActivity.java"
 if not activity_file.is_file():
@@ -50,7 +50,7 @@ if "setupLeicamUi();" not in activity:
 
 if "private void setupLeicamUi()" not in activity:
     method = r'''
-    // Original LEICAM camera surface. The existing Open Camera controls remain
+    // Original leicam camera surface. The existing Open Camera controls remain
     // available underneath as a compatibility layer for device-specific features.
     private void setupLeicamUi() {
         final android.widget.FrameLayout host = (android.widget.FrameLayout)findViewById(android.R.id.content);
@@ -74,7 +74,7 @@ if "private void setupLeicamUi()" not in activity:
         android.widget.LinearLayout header = new android.widget.LinearLayout(this);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        android.widget.TextView brand = label("LEICAM", 19, 0xffffffff, true);
+        android.widget.TextView brand = label("leicam", 19, 0xffffffff, true);
         brand.setLetterSpacing(0.22f);
         header.addView(brand, new android.widget.LinearLayout.LayoutParams(0, dp(38), 1f));
         android.widget.TextView device = label("KLEE  •  CAMERA", 10, 0xffdddddd, false);
@@ -191,7 +191,7 @@ if "private void setupLeicamUi()" not in activity:
             }
         } catch (Exception e) {
             android.widget.Toast.makeText(this, "Filter belum didukung oleh driver kamera", android.widget.Toast.LENGTH_SHORT).show();
-            android.util.Log.w(TAG, "LEICAM color effect unavailable: " + effect, e);
+            android.util.Log.w(TAG, "leicam color effect unavailable: " + effect, e);
         }
     }
 
@@ -223,5 +223,5 @@ if resume_patch not in activity:
     activity = activity.replace(resume_marker, resume_patch, 1)
 
 activity_file.write_text(activity, encoding="utf-8")
-print("LEICAM branding and Leica-inspired camera UI overlay applied.")
+print("leicam branding and Leica-inspired camera UI overlay applied.")
 
