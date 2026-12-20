@@ -106,7 +106,7 @@ import android.graphics.ImageDecoder
  * The original camera file is never modified.
  */
 object LeicamFilterProcessor {
-    fun createFilteredCopy(context: Context, resolver: ContentResolver, source: Uri, preset: String, aiEnabled: Boolean = true): Uri? {
+    fun createFilteredCopy(context: Context, resolver: ContentResolver, source: Uri, preset: String, aiEnabled: Boolean = true, denoiseStrength: Int = 60): Uri? {
 
         var decoded: Bitmap? = null
         var graded: Bitmap? = null
@@ -132,7 +132,7 @@ object LeicamFilterProcessor {
             denoiseChromaAndLiftShadows(graded!!)
             // Neural restoration runs after the selected color grade; the original capture stays untouched.
             if (aiEnabled) {
-                val restored = LeicamOfflineAiProcessor.enhance(context, graded!!)
+                val restored = LeicamOfflineAiProcessor.enhance(context, graded!!, denoiseStrength)
                 if (restored != null) {
                     graded?.recycle()
                     graded = restored
@@ -143,7 +143,7 @@ object LeicamFilterProcessor {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + if (aiApplied) "_AI.jpg" else ".jpg")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                put(MediaStore.Images.Media.DESCRIPTION, "LEICAM filter: " + preset + if (aiApplied) " + Real-ESRGAN offline AI" else if (aiEnabled) " + AI unavailable; filter copy retained" else "")
+                put(MediaStore.Images.Media.DESCRIPTION, "LEICAM filter=" + preset + "; AI=" + aiApplied + "; denoise=" + denoiseStrength + "%" + if (aiApplied) "; Real-ESRGAN ONNX" else if (aiEnabled) "; AI unavailable" else "; AI off")
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LEICAM")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
@@ -395,6 +395,29 @@ if "private fun setupLeicamFilters()" not in activity:
             }
             binding.filterOptions.addView(chip)
         }
+        val denoiseLabel = TextView(this).apply {
+            text = "Denoise 60%"
+            textSize = 11f
+            setTextColor(0xFFF5F5F5.toInt())
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(8.dp, 0, 4.dp, 0)
+        }
+        val denoiseSlider = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = preferences.getInt("denoise_strength", 60).coerceIn(0, 100)
+            layoutParams = LinearLayout.LayoutParams(150.dp, 36.dp).apply { marginEnd = 12.dp }
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    denoiseLabel.text = "Denoise $progress%"
+                    if (fromUser) preferences.edit().putInt("denoise_strength", progress).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            })
+        }
+        denoiseLabel.text = "Denoise ${denoiseSlider.progress}%"
+        binding.filterOptions.addView(denoiseLabel)
+        binding.filterOptions.addView(denoiseSlider)
         refreshSelection()
         binding.filterStrip.beGone()
         binding.leicamFilterToggle.beVisibleIf(isInPhotoMode())
@@ -447,9 +470,10 @@ if "LeicamFilterProcessor.createFilteredCopy" not in preview:
                                     )
                                     val selectedFilter = preferences.getString("filter", "original") ?: "original"
                                     val aiEnabled = preferences.getBoolean("ai_enhance", true)
+                                    val denoiseStrength = preferences.getInt("denoise_strength", 60)
                                     ensureBackgroundThread {
                                         val filteredUri = LeicamFilterProcessor.createFilteredCopy(
-                                            activity.applicationContext, contentResolver, savedUri, selectedFilter, aiEnabled
+                                            activity.applicationContext, contentResolver, savedUri, selectedFilter, aiEnabled, denoiseStrength
                                         )
                                         activity.runOnUiThread {
                                             listener.onMediaSaved(filteredUri ?: savedUri)
