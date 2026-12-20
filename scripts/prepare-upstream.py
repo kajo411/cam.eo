@@ -99,7 +99,7 @@ import android.graphics.ImageDecoder
  * The original camera file is never modified.
  */
 object LeicamFilterProcessor {
-    fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String): Uri? {
+    fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String, aiEnabled: Boolean = false): Uri? {
 
         var decoded: Bitmap? = null
         var graded: Bitmap? = null
@@ -122,10 +122,13 @@ object LeicamFilterProcessor {
             }
             Canvas(graded!!).drawBitmap(decoded!!, 0f, 0f, paint)
             denoiseChromaAndLiftShadows(graded!!)
+            // Run enhancement after the selected color grade so both options coexist.
+            if (aiEnabled) applySingleFrameAutoHdr(graded!!)
 
             val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")
+                put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + if (aiEnabled) "_AI.jpg" else ".jpg")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.DESCRIPTION, "LEICAM filter: " + preset + if (aiEnabled) " + AI enhancement" else "")
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LEICAM")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
