@@ -28,7 +28,7 @@ object LeicamOfflineAiProcessor {
     private const val TILE = 128
     private const val SCALE = 4
 
-    fun enhance(context: Context, source: Bitmap): Bitmap? {
+    fun enhance(context: Context, source: Bitmap, strength: Int = 60): Bitmap? {
         val model = ensureModel(context) ?: return null
         val env = OrtEnvironment.getEnvironment()
         val options = OrtSession.SessionOptions()
@@ -44,7 +44,7 @@ object LeicamOfflineAiProcessor {
             } else {
                 options.close()
             }
-            return runTiled(session!!, source, env)
+            return runTiled(session!!, source, env, strength.coerceIn(0, 100))
         } catch (_: Exception) {
             runCatching { options.close() }
             return null
@@ -103,7 +103,7 @@ object LeicamOfflineAiProcessor {
         return starts
     }
 
-    private fun runTiled(session: OrtSession, source: Bitmap, env: OrtEnvironment): Bitmap? {
+    private fun runTiled(session: OrtSession, source: Bitmap, env: OrtEnvironment, strength: Int): Bitmap? {
         val workWidth = max(TILE, source.width / 2)
         val workHeight = max(TILE, source.height / 2)
         val working = Bitmap.createScaledBitmap(source, workWidth, workHeight, true)
@@ -171,7 +171,7 @@ object LeicamOfflineAiProcessor {
             blendCanvas.drawBitmap(source, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
             blendCanvas.drawBitmap(
                 scaledRestored, 0f, 0f,
-                Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = 150 }
+                Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = (strength * 255 / 100) }
             )
             scaledRestored.recycle()
             return blended
