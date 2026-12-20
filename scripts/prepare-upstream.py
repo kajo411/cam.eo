@@ -743,7 +743,7 @@ if 'android:id="@+id/leicam_zoom_controls"' not in layout:
         android:layout_marginBottom="6dp"
         android:gravity="center"
         android:orientation="horizontal"
-        app:layout_constraintBottom_toTopOf="@id/filter_strip"
+        app:layout_constraintBottom_toTopOf="@id/shutter"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
@@ -790,6 +790,15 @@ if 'android:id="@+id/leicam_zoom_controls"' not in layout:
     if 'android:id="@+id/filter_strip"' not in layout:
         raise SystemExit("Filter strip missing; cannot position zoom presets.")
     layout = layout.replace('    <HorizontalScrollView\n        android:id="@+id/filter_strip"', zoom_layout + '    <HorizontalScrollView\n        android:id="@+id/filter_strip"', 1)
+    # Keep the zoom row directly above the shutter; move mode tabs up to make room.
+    layout = re.sub(
+        r'(<RelativeLayout\s+android:id="@\+id/camera_mode_holder"[\s\S]*?app:layout_constraintBottom_toTopOf="@id/)shutter(")',
+        r'\1leicam_zoom_controls\2',
+        layout,
+        count=1,
+    )
+    if 'app:layout_constraintBottom_toTopOf="@id/leicam_zoom_controls"' not in layout:
+        raise SystemExit("Could not anchor camera mode controls above LEICAM zoom row.")
     layout_file.write_text(layout, encoding="utf-8")
 
 activity = main_activity.read_text(encoding="utf-8")
