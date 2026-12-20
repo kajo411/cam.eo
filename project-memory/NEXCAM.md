@@ -1,0 +1,103 @@
+# NexCam — Project Memory
+
+Dokumen ini adalah catatan kerja permanen proyek NexCam. Perbarui setiap kali ada keputusan penting, perubahan fitur, perubahan workflow, hasil build, atau hasil pengujian. Saat melanjutkan proyek, baca dokumen ini lalu periksa kondisi GitHub terbaru; jangan menganggap status build lama masih berlaku.
+
+- Repository: https://github.com/kajo411/nexcam
+- Branch utama: `main`
+- Workflow build: `.github/workflows/android-build.yml`
+- Catatan ini dibuat berdasarkan kondisi repo pada commit `55c009c27a019b3e21d8d67a72405b4adbc3797e`.
+- Commit terakhir yang diketahui: `55c009c` — `Rename device checklist to real usage check`.
+
+## Aturan kerja wajib
+
+1. **Jangan membatalkan build yang sedang berjalan.** Jangan gunakan tindakan cancel untuk mengosongkan antrean.
+2. Setiap perbaikan dibuat sebagai commit baru dan build terpisah. Build sebelumnya dibiarkan sampai selesai.
+3. Hindari force-push dan perubahan yang menimpa pekerjaan aktif.
+4. Jika build gagal, periksa penyebabnya, buat perbaikan baru, lalu jalankan build berikutnya. Ulangi sampai berhasil.
+5. APK kandidat wajib melewati tes emulator untuk instalasi dan pemeriksaan startup/crash sebelum dinyatakan lolos.
+6. Jangan pernah menulis `TESTED BY EMULATOR: PASS` kecuali langkah tes emulator pada build tersebut benar-benar sukses.
+7. Semua kandidat rilis dipublikasikan sebagai **Beta** terlebih dahulu. Jangan promosikan ke Stable sebelum pengguna menguji Beta dan menyetujuinya.
+8. Saat melanjutkan pekerjaan, periksa status Actions, commit, release, dan isi workflow terbaru. Jangan mengulang status atau nomor build lama tanpa verifikasi.
+
+## Sasaran produk dan perangkat
+
+- NexCam adalah aplikasi kamera Android yang dikembangkan dari basis Google Jetpack Camera App.
+- Target kompatibilitas utama: POCO X8 Pro. Gunakan kemampuan yang memang tersedia pada source dan platform; jangan mengklaim dukungan atau hasil uji perangkat yang belum diverifikasi.
+- Prioritas: aplikasi stabil, tidak crash, alur Photo/Video jelas, pengaturan resolusi berfungsi benar, hasil rekaman sesuai pilihan, lalu peningkatan kualitas foto/video secara bertahap.
+- Hindari klaim bahwa pemrosesan AI/denoise sudah efektif sebelum hasilnya benar-benar diuji.
+
+## Persyaratan UI dan fitur yang sudah disepakati
+
+- Hilangkan mode Auto/Hybrid capture; pengguna memilih Photo atau Video secara manual.
+- Pilihan mode Video harus tetap terlihat dan dapat dipilih.
+- Kontrol resolusi video harus membuka popup/dialog pilihan, bukan mengarahkan pengguna ke Settings.
+- Pilihan resolusi yang diinginkan: HD 720p, FHD 1080p, UHD 4K.
+- Memilih UHD harus benar-benar menghasilkan file UHD, bukan hanya mengubah label UI.
+- Rasio video yang ditargetkan: 16:9.
+- Icon aplikasi: pilihan desain nomor 1 yang disetujui pengguna; sederhana, bermakna, simetris, dengan nuansa kamera modern.
+- Filter dan mode portrait dapat dikembangkan setelah alur inti dan stabilitas terjaga.
+- Pengembangan multi-frame/AI denoise sebelumnya belum memberi peningkatan yang memuaskan; jangan menganggap fitur itu selesai.
+
+## Standar checklist setiap GitHub Release
+
+Setiap release changelog wajib berbentuk checklist yang mudah dibaca dan dibagi menjadi bagian berikut:
+
+### Build & Emulator
+- Checklist build/kompilasi.
+- Checklist instalasi APK di emulator.
+- Checklist aplikasi berhasil dibuka dan tetap berjalan.
+- Checklist pemeriksaan crash/logcat.
+- Cantumkan `TESTED BY EMULATOR: PASS` hanya jika semua kondisi smoke test yang disebutkan benar-benar lulus. Jelaskan batas tesnya; startup smoke test bukan bukti semua fitur kamera berfungsi.
+
+### Fitur Kamera
+Periksa dan laporkan secara terpisah, setidaknya:
+- Mode Photo.
+- Mode Video.
+- Perpindahan Photo/Video tanpa crash.
+- Popup pilihan HD/FHD/UHD.
+- File hasil rekaman sesuai resolusi yang dipilih.
+- Rasio video 16:9.
+- Thumbnail dan pembukaan Galeri/penampil media.
+
+Centang `[x]` hanya jika tes yang sesuai benar-benar dijalankan dan lulus pada build tersebut. Jika belum diuji, gunakan `[ ]` dan tulis bahwa tes belum dilakukan. Build sukses tidak otomatis berarti fitur lulus.
+
+### Pengecekan real usage
+Gunakan label **Pengecekan real usage**, bukan judul pengujian POCO/perangkat fisik. Bagian ini menilai penggunaan langsung, termasuk:
+- Alur penggunaan kamera sehari-hari.
+- Kualitas foto dan video.
+- Performa dan respons aplikasi.
+- Stabilitas selama penggunaan.
+- Pengalaman penggunaan secara keseluruhan.
+
+Status real usage tetap belum diuji sampai pengguna melakukan penggunaan langsung dan memberikan hasilnya. Target POCO X8 Pro tetap menjadi acuan kompatibilitas, tetapi jangan menandai perangkat telah diuji fisik tanpa bukti.
+
+## Workflow build saat ini
+
+Berdasarkan `.github/workflows/android-build.yml` pada commit yang tercatat:
+- Push ke `main` dan `workflow_dispatch` menjalankan build.
+- APK dibangun dengan task Gradle `:app:assembleStableDebug`.
+- Tes emulator memakai Android API 35, memasang APK, membuka `com.nexcam.camera`, menunggu 20 detik, memeriksa proses, dan memeriksa logcat untuk crash startup.
+- APK artifact memiliki retensi 1 hari.
+- GitHub Release dipublikasikan sebagai prerelease/Beta.
+- Pembersihan terjadwal menghapus prerelease dengan tag `nexcam-test-` atau `nexcam-beta-` yang berumur lebih dari 24 jam.
+- Telegram merupakan langkah opsional dan memerlukan secrets yang sesuai.
+
+**Penting:** smoke test emulator saat ini hanya memvalidasi instalasi dan startup dasar. Ia belum otomatis membuktikan mode Photo/Video, pemilihan resolusi, metadata/resolusi file video, galeri, atau kualitas gambar.
+
+## Riwayat keputusan dan perubahan terakhir
+
+- `55d84ab` — menambahkan checklist pengujian ke changelog release.
+- `55c009c` — mengganti item pengecekan perangkat spesifik menjadi **Pengecekan real usage**.
+- Workflow utama: `.github/workflows/android-build.yml`.
+- Skrip patch proyek: `scripts/prepare-nexcam.py`.
+- Tes regresi popup kualitas video pernah ditambahkan pada skrip persiapan source; verifikasi keberadaannya di branch terbaru sebelum mengandalkannya.
+
+## Cara melanjutkan
+
+Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
+1. Baca dokumen ini.
+2. Periksa commit `main`, workflow, Actions runs yang aktif/terbaru, dan releases.
+3. Jangan membatalkan build aktif.
+4. Pilih satu perbaikan yang jelas, commit secara aman, dan biarkan build baru berjalan terpisah.
+5. Laporkan hasil faktual: commit, run link, langkah yang lulus/gagal, APK/release link jika tersedia, dan tes yang belum dilakukan.
+6. Setelah setiap perubahan penting pada keputusan atau pengujian, perbarui dokumen ini agar menjadi catatan proyek yang selalu mengikuti perkembangan.
