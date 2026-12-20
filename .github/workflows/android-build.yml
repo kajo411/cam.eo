@@ -1,0 +1,51 @@
+name: LEICAM Android Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leicam-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout LEICAM configuration
+        uses: actions/checkout@v4
+
+      - name: Checkout official Open Camera source
+        run: |
+          git clone --depth 1 https://git.code.sf.net/p/opencamera/code upstream
+
+      - name: Apply LEICAM branding
+        run: |
+          python3 scripts/prepare-upstream.py upstream
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        working-directory: upstream
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload LEICAM APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LEICAM-debug
+          path: upstream/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
