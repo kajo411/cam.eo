@@ -378,7 +378,7 @@ replace_once(
 capture_mode_adapter = root / "ui/uistateadapter/capture/src/main/java/com/google/jetpackcamera/ui/uistateadapter/capture/CaptureModeUiStateAdapter.kt"
 replace_once(
     capture_mode_adapter,
-    """    if (cameraState.videoRecordingState !is VideoRecordingState.Inactive ||
+    """    return if (cameraState.videoRecordingState !is VideoRecordingState.Inactive ||
         cameraAppSettings.captureMode == CaptureMode.STANDARD ||
         config is OptionVisibility.Hidden
     ) {""",
