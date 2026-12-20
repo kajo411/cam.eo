@@ -56,7 +56,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
           script: |
-            APK="$(find app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+            APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
             test -n "$APK"
             adb install -r "$APK"
             adb shell pm grant com.nexcam.camera android.permission.CAMERA || true
