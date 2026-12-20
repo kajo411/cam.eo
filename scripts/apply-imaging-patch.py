@@ -353,3 +353,79 @@ if _desc not in _processor:
 processor_path.write_text(_processor, encoding="utf-8")
 
 print("LEICAM optional AI-light enhancement enabled; original capture remains unchanged.")
+
+
+# Use a rolling three-row window to keep the optional enhancement memory-safe
+# at native 12MP resolution instead of allocating two full-frame IntArrays.
+import re as _re
+_processor = processor_path.read_text(encoding="utf-8")
+_safe_ai = r'''    private fun applySingleFrameAutoHdr(bitmap: Bitmap) {
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width < 3 || height < 3) return
+
+        fun luminance(c: Int): Int =
+            (((c ushr 16 and 255) * 77 + (c ushr 8 and 255) * 150 + (c and 255) * 29) shr 8)
+
+        var top = IntArray(width)
+        var middle = IntArray(width)
+        var bottom = IntArray(width)
+        val output = IntArray(width)
+        bitmap.getPixels(top, 0, width, 0, 0, width, 1)
+        bitmap.getPixels(middle, 0, width, 0, 1, width, 1)
+        for (row in 2 until height) {
+            bitmap.getPixels(bottom, 0, width, 0, row, width, 1)
+            for (col in 1 until width - 1) {
+                val center = middle[col]
+                val centerY = luminance(center)
+                var sumR = 0
+                var sumG = 0
+                var sumB = 0
+                var count = 0
+                var sumY = 0
+                for (dy in -1..1) {
+                    val line = when (dy) {
+                        -1 -> top
+                        0 -> middle
+                        else -> bottom
+                    }
+                    for (dx in -1..1) {
+                        val p = line[col + dx]
+                        val py = luminance(p)
+                        sumY += py
+                        if (kotlin.math.abs(py - centerY) <= 20) {
+                            sumR += (p ushr 16) and 255
+                            sumG += (p ushr 8) and 255
+                            sumB += p and 255
+                            count++
+                        }
+                    }
+                }
+                val r = (center ushr 16) and 255
+                val g = (center ushr 8) and 255
+                val b = center and 255
+                val nr = if (count > 1) (r * 82 + (sumR / count) * 18) / 100 else r
+                val ng = if (count > 1) (g * 82 + (sumG / count) * 18) / 100 else g
+                val nb = if (count > 1) (b * 82 + (sumB / count) * 18) / 100 else b
+                val detail = ((centerY - sumY / 9) * 0.22f).toInt().coerceIn(-10, 10)
+                output[col] = (center and -0x1000000) or
+                    ((nr + detail).coerceIn(0, 255) shl 16) or
+                    ((ng + detail).coerceIn(0, 255) shl 8) or
+                    (nb + detail).coerceIn(0, 255)
+            }
+            output[0] = middle[0]
+            output[width - 1] = middle[width - 1]
+            bitmap.setPixels(output, 0, width, 0, row - 1, width, 1)
+            val previous = top
+            top = middle
+            middle = bottom
+            bottom = previous
+        }
+    }
+
+'''
+_pattern = r'    private fun applySingleFrameAutoHdr\(bitmap: Bitmap\) \{.*?(?=    private fun colorMatrixFor\(preset: String\): ColorMatrix\?)'
+_processor, _count = _re.subn(_pattern, _safe_ai, _processor, count=1, flags=_re.DOTALL)
+if _count != 1:
+    raise SystemExit("AI Enhance: could not install memory-safe row-window processor.")
+processor_path.write_text(_processor, encoding="utf-8")
