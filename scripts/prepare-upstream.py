@@ -928,23 +928,23 @@ if "private fun setupLeicamZoomControls()" not in activity:
 print("LEICAM zoom presets: 1x default, 2x, 5x with eased 360ms CameraX zoom transitions.")
 
 
+
+
 # --- LEICAM fixed photo aspect ratio preference and lower-right filter icon ---
-# The aspect ratio is a persistent setting. Resolution lists are filtered to
-# the requested ratio, with a safe fallback if a camera exposes no matching size.
+# Persist the chosen still-photo aspect ratio and filter the Camera2 size list.
 config = config_file.read_text(encoding="utf-8")
 if "var leicamPhotoAspectRatio" not in config:
-    anchor = "    var enableOis: Boolean\\n"
+    anchor = "    var enableOis: Boolean\n"
     block = (
-        "    var leicamPhotoAspectRatio: String\\n"
-        "        get() = prefs.getString(\\"leicam_photo_aspect_ratio\\", \\"4:3\\") ?: \\"4:3\\"\\n"
-        "        set(value) = prefs.edit().putString(\\"leicam_photo_aspect_ratio\\", value).apply()\\n\\n"
+        "    var leicamPhotoAspectRatio: String\n"
+        "        get() = prefs.getString(\"leicam_photo_aspect_ratio\", \"4:3\") ?: \"4:3\"\n"
+        "        set(value) = prefs.edit().putString(\"leicam_photo_aspect_ratio\", value).apply()\n\n"
     )
     if anchor not in config:
         raise SystemExit("Config OIS insertion anchor not found for photo aspect ratio.")
     config = config.replace(anchor, block + anchor, 1)
     config_file.write_text(config, encoding="utf-8")
 
-# Add a persistent ratio selector in Settings.
 settings_xml = root / "app" / "src" / "main" / "res" / "layout" / "activity_settings.xml"
 sx = settings_xml.read_text(encoding="utf-8")
 if "settings_leicam_photo_aspect_ratio_holder" not in sx:
@@ -980,7 +980,7 @@ strings = strings_file.read_text(encoding="utf-8")
 if 'name="leicam_photo_aspect_ratio"' not in strings:
     strings = strings.replace(
         "</resources>",
-        '    <string name="leicam_photo_aspect_ratio">Photo aspect ratio</string>\\n'
+        '    <string name="leicam_photo_aspect_ratio">Photo aspect ratio</string>\n'
         "</resources>",
         1
     )
@@ -989,8 +989,8 @@ if 'name="leicam_photo_aspect_ratio"' not in strings:
 settings = settings_activity.read_text(encoding="utf-8")
 if "private fun setupLeicamPhotoAspectRatio()" not in settings:
     settings = settings.replace(
-        "        setupLeicamStabilization()\\n",
-        "        setupLeicamStabilization()\\n        setupLeicamPhotoAspectRatio()\\n",
+        "        setupLeicamStabilization()\n",
+        "        setupLeicamStabilization()\n        setupLeicamPhotoAspectRatio()\n",
         1
     )
     method = r'''
@@ -1006,9 +1006,7 @@ if "private fun setupLeicamPhotoAspectRatio()" not in settings:
             )
             val selected = if (config.leicamPhotoAspectRatio == "16:9") 1 else 0
             RadioGroupDialog(this@SettingsActivity, items, selected) { choice ->
-                config.leicamPhotoAspectRatio = if (choice as Int == 1) "16:9" else "4:3"
-                // Reset both lens indices so the next capture selects the best
-                // available resolution in the newly chosen ratio.
+                config.leicamPhotoAspectRatio = if ((choice as Int) == 1) "16:9" else "4:3"
                 config.backPhotoResIndex = 0
                 config.frontPhotoResIndex = 0
                 refreshAspectRatio()
@@ -1023,8 +1021,6 @@ if "private fun setupLeicamPhotoAspectRatio()" not in settings:
     settings = settings.replace(anchor, method + anchor, 1)
     settings_activity.write_text(settings, encoding="utf-8")
 
-# Restrict photo resolutions to the selected persistent ratio, but never return
-# an empty list when a particular camera does not expose that ratio.
 iqm = image_quality_manager.read_text(encoding="utf-8")
 if "val requestedRatio = activity.config.leicamPhotoAspectRatio" not in iqm:
     old = '''        return listOf(fullScreenSize) + imageQualities.filter { it.camSelector == cameraSelector }
@@ -1059,17 +1055,18 @@ if "val requestedRatio = activity.config.leicamPhotoAspectRatio" not in iqm:
     iqm = iqm.replace(old, new, 1)
     image_quality_manager.write_text(iqm, encoding="utf-8")
 
-# Put the filter trigger at the lower-right, immediately above the zoom controls.
+# Put the filter shortcut on the lower-right edge above the zoom row.
 layout = layout_file.read_text(encoding="utf-8")
-layout = layout.replace(
-    '''        app:layout_constraintBottom_toTopOf="@id/camera_mode_holder"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />''',
-    '''        android:layout_marginEnd="18dp"
-        app:layout_constraintBottom_toTopOf="@id/leicam_zoom_controls"
-        app:layout_constraintEnd_toEndOf="parent" />''',
-    1
-)
+toggle_start = layout.find('android:id="@+id/leicam_filter_toggle"')
+if toggle_start < 0:
+    raise SystemExit("LEICAM filter toggle view missing.")
+toggle_end = layout.find("/>", toggle_start)
+toggle_xml = layout[toggle_start:toggle_end]
+toggle_xml = toggle_xml.replace('app:layout_constraintBottom_toTopOf="@id/camera_mode_holder"', 'app:layout_constraintBottom_toTopOf="@id/leicam_zoom_controls"')
+toggle_xml = toggle_xml.replace('app:layout_constraintStart_toStartOf="parent"', 'android:layout_marginEnd="18dp"')
+if 'android:layout_marginEnd="18dp"' not in toggle_xml:
+    toggle_xml = toggle_xml.replace('android:layout_width="38dp"', 'android:layout_width="38dp"\n        android:layout_marginEnd="18dp"')
+layout = layout[:toggle_start] + toggle_xml + layout[toggle_end:]
 layout_file.write_text(layout, encoding="utf-8")
 
 print("LEICAM Settings: persistent 4:3 / 16:9 photo aspect ratio; filter shortcut moved to lower-right.")
