@@ -265,7 +265,7 @@ manifest_file = root / "app" / "src" / "main" / "AndroidManifest.xml"
 manifest = manifest_file.read_text(encoding="utf-8")
 if "android.permission.INTERNET" not in manifest:
     manifest = re.sub(
-        r"(<manifest\\b[^>]*>)",
+        r"(<manifest\b[^>]*>)",
         r'\\1\\n    <uses-permission android:name="android.permission.INTERNET" />',
         manifest,
         count=1
