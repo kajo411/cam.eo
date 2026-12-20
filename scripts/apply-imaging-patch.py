@@ -90,11 +90,6 @@ main_path.write_text(main, encoding="utf-8")
 # Extend the safe JPEG-copy pipeline with optional single-frame detail processing.
 processor = processor_path.read_text(encoding="utf-8")
 processor = processor.replace(
-    "fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String): Uri? {",
-    "fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String, autoHdr: Boolean = false): Uri? {",
-    1
-)
-processor = processor.replace(
     """                if (info.size.width.toLong() * info.size.height.toLong() > 24_000_000L) {
                     decoder.setTargetSampleSize(2)
                 }""",
@@ -108,7 +103,7 @@ processor = processor.replace(
     """            denoiseChromaAndLiftShadows(graded!!)
 
             val values = ContentValues().apply {""",
-    """            if (autoHdr) applySingleFrameAutoHdr(graded!!)
+    """            // Sensor ISP handles capture denoising; avoid destructive single-frame smoothing.
 
             val values = ContentValues().apply {""",
     1
@@ -176,6 +171,67 @@ processor_path.write_text(processor, encoding="utf-8")
 
 # Pass selected modes to the post-capture image processor.
 preview = preview_path.read_text(encoding="utf-8")
+
+# Configure Camera2 sensor ISP using the best supported NR and edge modes.
+import_anchor = "import androidx.camera.core.Camera\\n"
+import_block = (
+    "import android.hardware.camera2.CameraCharacteristics\\n"
+    "import android.hardware.camera2.CaptureRequest\\n"
+    "import androidx.camera.camera2.interop.Camera2CameraInfo\\n"
+    "import androidx.camera.camera2.interop.Camera2Interop\\n"
+)
+if "import androidx.camera.camera2.interop.Camera2Interop" not in preview:
+    if import_anchor not in preview:
+        raise SystemExit("Camera2 ISP import anchor missing.")
+    preview = preview.replace(import_anchor, import_block + import_anchor, 1)
+old_builder = """    private fun buildImageCapture(resolution: Size, rotation: Int): ImageCapture {
+        return Builder()
+            .setCaptureMode(getCaptureMode())
+            .setFlashMode(flashMode)
+            .setJpegQuality(config.photoQuality)
+            .setTargetRotation(rotation)
+            .setResolutionSelector(getResolutionSelector(resolution))
+            .build()
+    }"""
+new_builder = """    private fun buildImageCapture(resolution: Size, rotation: Int): ImageCapture {
+        val builder = Builder()
+            .setCaptureMode(getCaptureMode())
+            .setFlashMode(flashMode)
+            .setJpegQuality(config.photoQuality)
+            .setTargetRotation(rotation)
+            .setResolutionSelector(getResolutionSelector(resolution))
+        val cameraInfo = cameraProvider?.availableCameraInfos
+            ?.let { infos -> runCatching { cameraSelector.filter(infos).firstOrNull() }.getOrNull() }
+        if (cameraInfo != null) {
+            val camera2Info = Camera2CameraInfo.from(cameraInfo)
+            val highQuality = activity.getSharedPreferences("leicam_camera", Context.MODE_PRIVATE)
+                .getBoolean("hdr_auto", true)
+            val nrModes = camera2Info.getCameraCharacteristic(
+                CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES
+            )
+            val nrMode = when {
+                highQuality && nrModes?.contains(CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY) == true -> CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY
+                nrModes?.contains(CaptureRequest.NOISE_REDUCTION_MODE_FAST) == true -> CaptureRequest.NOISE_REDUCTION_MODE_FAST
+                nrModes?.contains(CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY) == true -> CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY
+                else -> null
+            }
+            if (nrMode != null) Camera2Interop.Extender(builder).setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, nrMode)
+            val edgeModes = camera2Info.getCameraCharacteristic(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)
+            val edgeMode = when {
+                highQuality && edgeModes?.contains(CaptureRequest.EDGE_MODE_HIGH_QUALITY) == true -> CaptureRequest.EDGE_MODE_HIGH_QUALITY
+                edgeModes?.contains(CaptureRequest.EDGE_MODE_FAST) == true -> CaptureRequest.EDGE_MODE_FAST
+                edgeModes?.contains(CaptureRequest.EDGE_MODE_HIGH_QUALITY) == true -> CaptureRequest.EDGE_MODE_HIGH_QUALITY
+                else -> null
+            }
+            if (edgeMode != null) Camera2Interop.Extender(builder).setCaptureRequestOption(CaptureRequest.EDGE_MODE, edgeMode)
+        }
+        return builder.build()
+    }"""
+if old_builder in preview:
+    preview = preview.replace(old_builder, new_builder, 1)
+elif "Camera2Interop.Extender(builder)" not in preview:
+    raise SystemExit("ImageCapture builder anchor missing for Camera2 ISP tuning.")
+
 old_callback = """                                    val selectedFilter = activity.getSharedPreferences(
                                         "leicam_camera", Context.MODE_PRIVATE
                                     ).getString("filter", "original") ?: "original"
@@ -187,10 +243,9 @@ new_callback = """                                    val preferences = activity
                                         "leicam_camera", Context.MODE_PRIVATE
                                     )
                                     val selectedFilter = preferences.getString("filter", "original") ?: "original"
-                                    val autoHdr = preferences.getBoolean("hdr_auto", true)
                                     ensureBackgroundThread {
                                         val filteredUri = LeicamFilterProcessor.createFilteredCopy(
-                                            contentResolver, savedUri, selectedFilter, autoHdr
+                                            contentResolver, savedUri, selectedFilter
                                         )"""
 if old_callback in preview:
     preview = preview.replace(old_callback, new_callback, 1)
