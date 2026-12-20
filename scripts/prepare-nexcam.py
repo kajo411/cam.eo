@@ -250,6 +250,23 @@ replace_once(
     "use 16:9 video recording aspect ratio so UHD can be selected",
 )
 
+# Remove the hybrid/Auto mode from the selectable capture modes. NexCam
+# should always start in Photo and let the user explicitly switch to Video.
+capture_mode_adapter = root / "ui/uistateadapter/capture/src/main/java/com/google/jetpackcamera/ui/uistateadapter/capture/CaptureModeUiStateAdapter.kt"
+replace_once(
+    capture_mode_adapter,
+    """private val ORDERED_UI_SUPPORTED_CAPTURE_MODES = listOf(
+    CaptureMode.STANDARD,
+    CaptureMode.IMAGE_ONLY,
+    CaptureMode.VIDEO_ONLY
+)""",
+    """private val ORDERED_UI_SUPPORTED_CAPTURE_MODES = listOf(
+    CaptureMode.IMAGE_ONLY,
+    CaptureMode.VIDEO_ONLY
+)""",
+    "remove Auto/hybrid capture mode and keep explicit Photo/Video choices",
+)
+
 # Use an original, Google Camera-inspired multicolor NexCam launcher mark.
 manifest = root / "app/src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text()
