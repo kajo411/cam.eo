@@ -382,7 +382,7 @@ replace_once(
         cameraAppSettings.captureMode == CaptureMode.STANDARD ||
         config is OptionVisibility.Hidden
     ) {""",
-    """    if (cameraState.videoRecordingState !is VideoRecordingState.Inactive ||
+    """    return if (cameraState.videoRecordingState !is VideoRecordingState.Inactive ||
         config is OptionVisibility.Hidden
     ) {""",
     "keep Photo Video toggle visible for legacy STANDARD setting",
