@@ -190,6 +190,51 @@ replace_once(
 )
 
 
+# Make the video-quality indicator open Settings, where the existing
+# supported-resolution selector (Auto / HD / FHD / UHD) applies changes.
+capture_scaffold = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/CaptureScaffold.kt"
+replace_once(
+    capture_scaffold,
+    """import androidx.compose.foundation.focusGroup""",
+    """import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup""",
+    "video quality indicator click import",
+)
+replace_once(
+    capture_scaffold,
+    """            orientation = orientation
+        )
+    },
+    captureButton:""",
+    """            orientation = orientation,
+            onVideoQualityClick = onNavigateToSettings
+        )
+    },
+    captureButton:""",
+    "wire video quality indicator to Settings",
+)
+replace_once(
+    capture_scaffold,
+    """        orientation: Orientation = Orientation.Horizontal
+    ) {""",
+    """        orientation: Orientation = Orientation.Horizontal,
+        onVideoQualityClick: () -> Unit = {}
+    ) {""",
+    "TopBar video quality click callback",
+)
+replace_once(
+    capture_scaffold,
+    """                modifier = Modifier.testTag(VIDEO_QUALITY_TAG)
+            )
+            StabilizationIcon""",
+    """                modifier = Modifier
+                    .clickable(onClick = onVideoQualityClick)
+                    .testTag(VIDEO_QUALITY_TAG)
+            )
+            StabilizationIcon""",
+    "make video quality indicator interactive",
+)
+
 # Use an original, Google Camera-inspired multicolor NexCam launcher mark.
 manifest = root / "app/src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text()
