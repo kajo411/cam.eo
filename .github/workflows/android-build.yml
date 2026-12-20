@@ -92,32 +92,15 @@ jobs:
         run: |
           APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          TAG="nexcam-beta-${{ github.run_number }}-${{ github.run_attempt }}"
+          TAG="nexcam-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
           cat > /tmp/nexcam-release-notes.md <<'NEXCAM_NOTES'
-          ## Changelog — NexCam Beta
+          ## NexCam Beta #${{ github.run_number }}
 
-          ### Build & emulator
-          - [x] APK berhasil dikompilasi.
-          - [x] APK berhasil di-install pada emulator Android API 35.
-          - [x] Aplikasi berhasil dibuka dan proses tetap berjalan selama 5 detik.
-          - [x] Tidak ditemukan crash startup pada pemeriksaan logcat.
-          - **TESTED BY EMULATOR: PASS** — terbatas pada install dan startup smoke test, bukan seluruh fitur kamera.
+          - Build APK: **LULUS**
+          - Tes emulator (install & buka aplikasi 5 detik): **LULUS**
+          - Fitur kamera dan hasil rekaman: **belum diuji di perangkat asli**
 
-          ### Fitur kamera
-          - [ ] Mode Foto — alur pengambilan foto belum diuji otomatis pada emulator.
-          - [ ] Mode Video — alur perekaman belum diuji otomatis pada emulator.
-          - [ ] Berpindah Foto/Video tanpa crash — belum diuji.
-          - [ ] Popup pilihan resolusi HD / FHD / UHD — belum diuji pada smoke test ini.
-          - [ ] Resolusi file video sesuai pilihan — belum diverifikasi.
-          - [ ] Rasio video 16:9 — belum diverifikasi pada file hasil rekaman.
-          - [ ] Thumbnail membuka Galeri/penampil media bawaan — belum diuji.
-
-          ### Pengecekan real usage
-          - [ ] Pengecekan real usage — menunggu penggunaan langsung untuk menilai alur kamera, kualitas hasil, performa, dan stabilitas.
-          - [ ] Persetujuan pengguna untuk promosi ke Stable — menunggu pengujian Beta.
-
-          Catatan: checklist [x] hanya menunjukkan tes yang benar-benar dijalankan pada build ini. Tes fitur yang belum dilakukan tetap [ ] dan tidak boleh dianggap lulus.
-          Kanal: **BETA** — bukan Stable.
+          Kanal: **BETA** — mohon uji sebelum dipakai sebagai versi Stable.
           Commit: ${{ github.sha }}
           NEXCAM_NOTES
           gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes-file /tmp/nexcam-release-notes.md
