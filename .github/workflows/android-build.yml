@@ -108,7 +108,7 @@ jobs:
           - [ ] Thumbnail membuka Galeri/penampil media bawaan — belum diuji.
 
           ### Perangkat fisik
-          - [ ] Kompatibilitas kamera, performa, dan stabilitas pada POCO X8 Pro — menunggu pengujian perangkat fisik.
+          - [ ] Pengecekan real usage — menunggu penggunaan langsung untuk menilai alur kamera, kualitas hasil, performa, dan stabilitas.
           - [ ] Persetujuan pengguna untuk promosi ke Stable — menunggu pengujian Beta.
 
           Catatan: checklist [x] hanya menunjukkan tes yang benar-benar dijalankan pada build ini. Tes fitur yang belum dilakukan tetap [ ] dan tidak boleh dianggap lulus.
