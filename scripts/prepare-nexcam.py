@@ -666,18 +666,9 @@ replace_once(
 preview_components = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/CaptureScreenComponents.kt"
 replace_once(
     preview_components,
-    """import androidx.compose.animation.core.animateFloatAsState""",
-    """import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween""",
-    "camera transition animation imports",
-)
-replace_once(
-    preview_components,
-    """import androidx.compose.ui.draw.clip""",
+    """import androidx.compose.ui.draw.drawBehind""",
     """import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip""",
+import androidx.compose.ui.draw.drawBehind""",
     "viewfinder blur modifier import",
 )
 replace_once(
