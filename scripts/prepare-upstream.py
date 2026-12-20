@@ -288,7 +288,7 @@ if "private fun setupLeicamFilters()" not in activity:
             binding.filterOptions.addView(chip)
         }
         refreshSelection()
-        binding.filterStrip.beVisibleIf(isInPhotoMode)
+        binding.filterStrip.beVisibleIf(isInPhotoMode())
     }
 
     private val Int.dp: Int
