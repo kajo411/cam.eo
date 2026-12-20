@@ -478,10 +478,8 @@ replace_once(
     "use 16:9 video recording aspect ratio so UHD can be selected",
 )
 
-# UHD has priority over electronic/video stabilization. Some CameraX devices
-# cannot bind UHD VideoCapture together with EIS; requesting UHD while AUTO
-# resolves to HIGH_QUALITY can silently fall back to FHD. Keep the user's
-# selected AUTO preference intact, but resolve the active UHD session to OFF.
+# Keep requested EIS active for UHD whenever CameraX reports the combination as supported.
+# OIS is handled by the camera hardware and is independent of this CameraX EIS mode.
 camera_system = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/CameraXCameraSystem.kt"
 replace_once(
     camera_system,
@@ -491,18 +489,96 @@ replace_once(
                         targetFrameRate = currentCameraSettings.targetFrameRate,
                         cameraConstraints = cameraConstraints
                     )""",
-    """                    val resolvedStabilizationMode =
-                        if (currentCameraSettings.videoQuality == VideoQuality.UHD) {
-                            StabilizationMode.OFF
-                        } else {
-                            resolveStabilizationMode(
-                                requestedStabilizationMode = currentCameraSettings.stabilizationMode,
-                                captureMode = currentCameraSettings.captureMode,
-                                targetFrameRate = currentCameraSettings.targetFrameRate,
-                                cameraConstraints = cameraConstraints
-                            )
-                        }""",
-    "prioritize UHD recording over stabilization to avoid CameraX fallback",
+    """                    val resolvedStabilizationMode = resolveStabilizationMode(
+                        requestedStabilizationMode = currentCameraSettings.stabilizationMode,
+                        captureMode = currentCameraSettings.captureMode,
+                        targetFrameRate = currentCameraSettings.targetFrameRate,
+                        cameraConstraints = cameraConstraints
+                    )""",
+    "keep requested EIS active for UHD when supported",
+)
+
+# Keep the rear lens quality preference across flips. The front lens automatically
+# uses FHD (or the best lower supported quality) and its normal EIS preference.
+replace_once(
+    camera_system,
+    """    private val currentSettings = MutableStateFlow<CameraAppSettings?>(null)""",
+    """    private val currentSettings = MutableStateFlow<CameraAppSettings?>(null)
+    private var preferredBackVideoQuality: VideoQuality? = null""",
+    "remember rear-camera video quality across lens flips",
+)
+replace_once(
+    camera_system,
+    """                old?.copy(cameraLensFacing = lensFacing)
+                    ?.tryApplyDynamicRangeConstraints()
+                    ?.tryApplyImageFormatConstraints()
+                    ?.tryApplyFlashModeConstraints()
+                    ?.tryApplyCaptureModeConstraints()
+                    ?.tryApplyTestPatternConstraints()
+                    ?.tryApplyCaptureSubModeConstraints()""",
+    """                old?.let { previous ->
+                    if (previous.cameraLensFacing == LensFacing.BACK) {
+                        preferredBackVideoQuality = previous.videoQuality
+                    }
+                    val switched = if (lensFacing == LensFacing.BACK) {
+                        previous.copy(
+                            cameraLensFacing = lensFacing,
+                            videoQuality = preferredBackVideoQuality ?: previous.videoQuality
+                        )
+                    } else {
+                        previous.copy(
+                            cameraLensFacing = lensFacing,
+                            videoQuality = VideoQuality.FHD
+                        )
+                    }
+                    switched
+                        .tryApplyDynamicRangeConstraints()
+                        .tryApplyImageFormatConstraints()
+                        .tryApplyFlashModeConstraints()
+                        .tryApplyCaptureModeConstraints()
+                        .tryApplyTestPatternConstraints()
+                        .tryApplyVideoQualityConstraints()
+                        .tryApplyCaptureSubModeConstraints()
+                }""",
+    "switch front to FHD and restore rear video quality",
+)
+replace_once(
+    camera_system,
+    """    override suspend fun setVideoQuality(videoQuality: VideoQuality) {
+        currentSettings.update { old ->""",
+    """    override suspend fun setVideoQuality(videoQuality: VideoQuality) {
+        if (currentSettings.value?.cameraLensFacing == LensFacing.BACK) {
+            preferredBackVideoQuality = videoQuality
+        }
+        currentSettings.update { old ->""",
+    "remember manually selected rear video quality",
+)
+replace_once(
+    camera_system,
+    """                val newVideoQuality = get(dynamicRange).let {
+                    if (it == null) {
+                        VideoQuality.UNSPECIFIED
+                    } else if (it.contains(videoQuality)) {
+                        videoQuality
+                    } else {
+                        VideoQuality.UNSPECIFIED
+                    }
+                }""",
+    """                val supportedQualities = get(dynamicRange)
+                val newVideoQuality = if (cameraLensFacing == LensFacing.FRONT) {
+                    when {
+                        supportedQualities?.contains(VideoQuality.FHD) == true -> VideoQuality.FHD
+                        supportedQualities?.contains(VideoQuality.HD) == true -> VideoQuality.HD
+                        else -> VideoQuality.UNSPECIFIED
+                    }
+                } else {
+                    when {
+                        supportedQualities == null -> VideoQuality.UNSPECIFIED
+                        supportedQualities.contains(videoQuality) -> videoQuality
+                        else -> VideoQuality.UNSPECIFIED
+                    }
+                }""",
+    "force front camera to FHD while preserving rear UHD preference",
 )
 
 # Remove the hybrid/Auto mode from the selectable capture modes. NexCam
