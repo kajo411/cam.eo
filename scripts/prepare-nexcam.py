@@ -648,4 +648,86 @@ vector = '''<?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/nexcam_launcher_legacy" android:inset="0dp"/>
 ''')
+
+# Add a short, premium blur-and-focus transition when switching Photo/Video or
+# front/rear cameras. Blur is applied to the embedded TextureView-backed
+# viewfinder so Android can composite the effect; it only runs for 320 ms.
+capture_scaffold = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/CaptureScaffold.kt"
+replace_once(
+    capture_scaffold,
+    """                    showGrid = controlsVisible
+                )""",
+    """                    showGrid = controlsVisible,
+                    transitionKey = "\${activeCaptureMode.value}:\${(flipLensState.value as? FlipLensUiState.Available)?.selectedLensFacing}"
+                )""",
+    "pass Photo/Video and front/rear transition key to viewfinder",
+)
+
+preview_components = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/CaptureScreenComponents.kt"
+replace_once(
+    preview_components,
+    """import androidx.compose.animation.core.animateFloatAsState""",
+    """import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween""",
+    "camera transition animation imports",
+)
+replace_once(
+    preview_components,
+    """import androidx.compose.ui.draw.clip""",
+    """import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip""",
+    "viewfinder blur modifier import",
+)
+replace_once(
+    preview_components,
+    """    useLandscapeAspectRatio: Boolean = true,
+    showGrid: Boolean = true
+) {
+    val aspectRatio =""",
+    """    useLandscapeAspectRatio: Boolean = true,
+    showGrid: Boolean = true,
+    transitionKey: String = "initial"
+) {
+    val transitionBlur = remember { Animatable(0f) }
+    var hasSeenTransitionKey by remember { mutableStateOf(false) }
+    LaunchedEffect(transitionKey) {
+        if (hasSeenTransitionKey) {
+            transitionBlur.snapTo(16f)
+            transitionBlur.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+            )
+        } else {
+            hasSeenTransitionKey = true
+        }
+    }
+
+    val aspectRatio =""",
+    "animate blur when camera mode or lens changes",
+)
+replace_once(
+    preview_components,
+    """        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black),""",
+    """        modifier = modifier
+            .fillMaxSize()
+            .blur(transitionBlur.value.dp)
+            .background(Color.Black),""",
+    "apply animated blur to the camera preview",
+)
+replace_once(
+    preview_components,
+    """                    val implementationMode = when {
+                        Build.VERSION.SDK_INT > 24 -> ImplementationMode.EXTERNAL
+                        else -> ImplementationMode.EMBEDDED
+                    }""",
+    """                    // TextureView-backed rendering allows Compose to apply the brief
+                    // viewfinder blur during camera transitions.
+                    val implementationMode = ImplementationMode.EMBEDDED""",
+    "use composited viewfinder rendering for blur transitions",
+)
+
 print("Prepared NexCam: app identity applied and camera thumbnail opens Android's default Gallery viewer.")
