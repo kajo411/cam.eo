@@ -108,65 +108,7 @@ processor = processor.replace(
             val values = ContentValues().apply {""",
     1
 )
-if "private fun applySingleFrameAutoHdr" not in processor:
-    helper = r"""
-    // Single-frame detail mode: edge-aware chroma denoise and restrained
-    // luminance micro-contrast. Not a replacement for multi-frame sensor HDR.
-    private fun applySingleFrameAutoHdr(bitmap: Bitmap) {
-        val width = bitmap.width
-        val height = bitmap.height
-        if (width < 3 || height < 3) return
-        val source = IntArray(width * height)
-        val output = IntArray(width * height)
-        bitmap.getPixels(source, 0, width, 0, 0, width, height)
-        source.copyInto(output)
-        fun luminance(c: Int): Int =
-            (((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8)
-
-        for (row in 1 until height - 1) {
-            for (col in 1 until width - 1) {
-                val i = row * width + col
-                val center = source[i]
-                val centerY = luminance(center)
-                var sumR = 0
-                var sumG = 0
-                var sumB = 0
-                var count = 0
-                var sumY = 0
-                for (dy in -1..1) for (dx in -1..1) {
-                    val p = source[i + dy * width + dx]
-                    val py = luminance(p)
-                    sumY += py
-                    if (kotlin.math.abs(py - centerY) <= 20) {
-                        sumR += (p shr 16) and 255
-                        sumG += (p shr 8) and 255
-                        sumB += p and 255
-                        count++
-                    }
-                }
-                val r = (center shr 16) and 255
-                val g = (center shr 8) and 255
-                val b = center and 255
-                val nr = if (count > 1) (r * 72 + (sumR / count) * 28) / 100 else r
-                val ng = if (count > 1) (g * 72 + (sumG / count) * 28) / 100 else g
-                val nb = if (count > 1) (b * 72 + (sumB / count) * 28) / 100 else b
-                val detail = ((centerY - sumY / 9) * 0.30f).toInt().coerceIn(-14, 14)
-                output[i] = (center and -0x1000000) or
-                    ((nr + detail).coerceIn(0, 255) shl 16) or
-                    ((ng + detail).coerceIn(0, 255) shl 8) or
-                    (nb + detail).coerceIn(0, 255)
-            }
-        }
-        bitmap.setPixels(output, 0, width, 0, 0, width, height)
-    }
-
-    private fun colorMatrixFor(preset: String): ColorMatrix? {
-"""
-    processor = processor.replace(
-        "    private fun colorMatrixFor(preset: String): ColorMatrix? {",
-        helper,
-        1
-    )
+# Offline neural inference is provided by LeicamOfflineAiProcessor.
 processor_path.write_text(processor, encoding="utf-8")
 
 # Pass selected modes to the post-capture image processor.
@@ -238,7 +180,7 @@ old_callback = """                                    val selectedFilter = activ
                                     ensureBackgroundThread {
                                         val filteredUri = LeicamFilterProcessor.createFilteredCopy(
                                             contentResolver, savedUri, selectedFilter,
-                                            preferences.getBoolean("ai_enhance", false)
+                                            preferences.getBoolean("ai_enhance", true)
                                         )"""
 new_callback = """                                    val preferences = activity.getSharedPreferences(
                                         "leicam_camera", Context.MODE_PRIVATE
@@ -322,22 +264,7 @@ if "private fun setupLeicamAiToggle()" not in _main:
     main_path.write_text(_main, encoding="utf-8")
 
 # The capture callback is patched above; do not re-check a stale source anchor.
-_processor = processor_path.read_text(encoding="utf-8")
-_ai_call = '            if (aiEnabled) applySingleFrameAutoHdr(graded!!)'
-if _ai_call not in _processor:
-    _marker = '            // Sensor ISP handles capture denoising; avoid destructive single-frame smoothing.'
-    if _marker not in _processor:
-        raise SystemExit("AI Enhance: processor insertion anchor not found.")
-    _processor = _processor.replace(_marker, _ai_call + "\n", 1)
-
-# prepare-upstream already assigns the AI suffix when aiEnabled is true.
-_desc = 'put(MediaStore.Images.Media.DESCRIPTION, if (preset == "ai_light") "LEICAM AI Enhanced: Yes (light on-device processing)" else "LEICAM filter: " + preset)'
-if _desc not in _processor:
-    _meta_anchor = '                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")'
-    if _meta_anchor not in _processor:
-        raise SystemExit("AI Enhance: MediaStore metadata anchor not found.")
-    _processor = _processor.replace(_meta_anchor, _meta_anchor + "\n                " + _desc, 1)
-processor_path.write_text(_processor, encoding="utf-8")
+# Neural inference and its success metadata are handled by the offline model processor.
 
 print("LEICAM optional AI-light enhancement enabled; original capture remains unchanged.")
 
