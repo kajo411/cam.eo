@@ -57,30 +57,36 @@ jobs:
           APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
           TAG="nexcam-test-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create "$TAG" "$APK" \
-            --title "NexCam Test #${{ github.run_number }}" \
-            --prerelease \
-            --notes "Automated NexCam debug test build.\n\nSource base: Google Jetpack Camera App.\nCommit: ${{ github.sha }}.\nThis is a testing build, not a production-signed release."
+          gh release create "$TAG" "$APK" \\
+            --title "NexCam Test #${{ github.run_number }}" \\
+            --prerelease \\
+            --notes "Automated NexCam debug test build.\\n\\nSource base: Google Jetpack Camera App.\\nCommit: ${{ github.sha }}.\\nThis is a testing build, not a production-signed release."
 
-      - name: Send test APK to Telegram
+      - name: Send test APK to Telegram (optional)
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
-            echo "::error::Telegram secrets are missing. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID under repository Settings > Secrets and variables > Actions."
-            exit 1
+            echo "::warning::Telegram secrets are not configured; skipping Telegram upload. The APK is available in the GitHub Release."
+            exit 0
           fi
+
           APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$APK"
-          RESPONSE="$(curl --fail --silent --show-error \
-            -F "chat_id=$TELEGRAM_CHAT_ID" \
-            -F "document=@$APK" \
-            -F "caption=NexCam Test #${{ github.run_number }} berhasil dibuild. Commit: ${{ github.sha }}" \
-            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendDocument")"
-          if ! printf '%s' "$RESPONSE" | jq -e '.ok == true' >/dev/null; then
-            echo "::error::Telegram API did not confirm delivery."
-            printf '%s' "$RESPONSE" | jq -r '.description // "Unknown Telegram API error"'
-            exit 1
+          if [ -z "$APK" ]; then
+            echo "::warning::APK not found for Telegram upload; GitHub Release remains available."
+            exit 0
           fi
-          echo "Telegram confirmed APK delivery."
+
+          HTTP_CODE="$(curl --silent --show-error --output /tmp/telegram-response.json --write-out '%{http_code}' \\
+            -F "chat_id=$TELEGRAM_CHAT_ID" \\
+            -F "document=@$APK" \\
+            -F "caption=NexCam Test #${{ github.run_number }} berhasil dibuild. Commit: ${{ github.sha }}" \\
+            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendDocument" 2>/dev/null)" || HTTP_CODE=""
+
+          if [ "$HTTP_CODE" = "200" ] && jq -e '.ok == true' /tmp/telegram-response.json >/dev/null 2>&1; then
+            echo "Telegram confirmed APK delivery."
+          else
+            echo "::warning::Telegram upload was not confirmed (HTTP ${HTTP_CODE:-no response}). The APK is still available in the GitHub Release."
+          fi
