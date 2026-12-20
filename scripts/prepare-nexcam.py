@@ -22,20 +22,20 @@ text = text.replace(old_id, 'applicationId = "com.nexcam.camera"', 1)
 gradle.write_text(text)
 
 settings_text = settings.read_text()
-settings_text, count = re.subn(r'rootProject\\.name\\s*=\\s*"[^"]+"', 'rootProject.name = "NexCam"', settings_text, count=1)
+settings_text, count = re.subn(r'rootProject\.name\s*=\s*"[^"]+"', 'rootProject.name = "NexCam"', settings_text, count=1)
 if count != 1:
     raise SystemExit("Could not safely rename Gradle root project")
 settings.write_text(settings_text)
 
 strings_text = strings.read_text()
-strings_text, full_count = re.subn(r'(<string name="app_name_full"[^>]*>)[^<]*(</string>)', r'\\1NexCam\\2', strings_text, count=1)
-strings_text, short_count = re.subn(r'(<string name="app_name_short"[^>]*>)[^<]*(</string>)', r'\\1NexCam\\2', strings_text, count=1)
+strings_text, full_count = re.subn(r'(<string name="app_name_full"[^>]*>)[^<]*(</string>)', r'\1NexCam\2', strings_text, count=1)
+strings_text, short_count = re.subn(r'(<string name="app_name_short"[^>]*>)[^<]*(</string>)', r'\1NexCam\2', strings_text, count=1)
 if full_count != 1 or short_count != 1:
     raise SystemExit("Could not safely set NexCam launcher labels")
 strings.write_text(strings_text)
 
 props_text = props.read_text()
-props_text, count = re.subn(r'org\\.gradle\\.jvmargs=.*', 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8', props_text, count=1)
+props_text, count = re.subn(r'org\.gradle\.jvmargs=.*', 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8', props_text, count=1)
 if count != 1:
     raise SystemExit("Could not safely set CI Gradle heap")
 props.write_text(props_text)
