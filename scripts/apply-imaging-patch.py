@@ -114,10 +114,9 @@ processor = processor.replace(
     1
 )
 if "private fun applySingleFrameAutoHdr" not in processor:
-    helper = r'''
-    // Single-frame detail mode: edge-aware chroma denoise plus restrained
-    // luminance micro-contrast. It cannot recover detail absent from the source
-    // or replace multi-frame sensor HDR.
+    helper = r"""
+    // Single-frame detail mode: edge-aware chroma denoise and restrained
+    // luminance micro-contrast. Not a replacement for multi-frame sensor HDR.
     private fun applySingleFrameAutoHdr(bitmap: Bitmap) {
         val width = bitmap.width
         val height = bitmap.height
@@ -134,7 +133,10 @@ if "private fun applySingleFrameAutoHdr" not in processor:
                 val i = row * width + col
                 val center = source[i]
                 val centerY = luminance(center)
-                var sumR = 0; var sumG = 0; var sumB = 0; var count = 0
+                var sumR = 0
+                var sumG = 0
+                var sumB = 0
+                var count = 0
                 var sumY = 0
                 for (dy in -1..1) for (dx in -1..1) {
                     val p = source[i + dy * width + dx]
@@ -153,7 +155,7 @@ if "private fun applySingleFrameAutoHdr" not in processor:
                 val nr = if (count > 1) (r * 72 + (sumR / count) * 28) / 100 else r
                 val ng = if (count > 1) (g * 72 + (sumG / count) * 28) / 100 else g
                 val nb = if (count > 1) (b * 72 + (sumB / count) * 28) / 100 else b
-                val detail = ((centerY - sumY / 9) * 0.38f).toInt().coerceIn(-18, 18)
+                val detail = ((centerY - sumY / 9) * 0.30f).toInt().coerceIn(-14, 14)
                 output[i] = (center and -0x1000000) or
                     ((nr + detail).coerceIn(0, 255) shl 16) or
                     ((ng + detail).coerceIn(0, 255) shl 8) or
@@ -163,7 +165,13 @@ if "private fun applySingleFrameAutoHdr" not in processor:
         bitmap.setPixels(output, 0, width, 0, 0, width, height)
     }
 
-    private fun colorMatrixFor(preset: String): ColorMatrix? {", helper + "    private fun colorMatrixFor(preset: String): ColorMatrix? {", 1)
+    private fun colorMatrixFor(preset: String): ColorMatrix? {
+"""
+    processor = processor.replace(
+        "    private fun colorMatrixFor(preset: String): ColorMatrix? {",
+        helper,
+        1
+    )
 processor_path.write_text(processor, encoding="utf-8")
 
 # Pass selected modes to the post-capture image processor.
