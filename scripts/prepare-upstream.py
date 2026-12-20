@@ -176,7 +176,13 @@ if "private void setupLeicamUi()" not in activity:
         parent.addView(chip, lp);
         chip.setOnClickListener(v -> {
             try {
-                java.util.List<Integer> ratios = preview != null ? preview.getSupportedZoomRatios() : null;
+                if (preview == null) {
+                    android.widget.Toast.makeText(this, "Kamera belum siap", android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                java.lang.reflect.Field ratiosField = preview.getClass().getDeclaredField("zoom_ratios");
+                ratiosField.setAccessible(true);
+                java.util.List<Integer> ratios = (java.util.List<Integer>)ratiosField.get(preview);
                 if (ratios == null || ratios.isEmpty()) {
                     android.widget.Toast.makeText(this, "Zoom tidak tersedia", android.widget.Toast.LENGTH_SHORT).show();
                     return;
@@ -188,7 +194,17 @@ if "private void setupLeicamUi()" not in activity:
                     float diff = Math.abs(actual - requested);
                     if (diff < bestDiff) { bestDiff = diff; best = i; }
                 }
-                preview.zoomTo(best);
+                java.lang.reflect.Method zoomMethod = null;
+                for (java.lang.reflect.Method candidate : preview.getClass().getDeclaredMethods()) {
+                    if (candidate.getName().equals("zoomTo") && candidate.getParameterTypes().length == 2
+                            && candidate.getParameterTypes()[0] == int.class
+                            && candidate.getParameterTypes()[1] == boolean.class) {
+                        zoomMethod = candidate; break;
+                    }
+                }
+                if (zoomMethod == null) throw new NoSuchMethodException("Preview.zoomTo(int, boolean)");
+                zoomMethod.setAccessible(true);
+                zoomMethod.invoke(preview, best, true);
                 for (int i = 0; i < parent.getChildCount(); i++) {
                     android.view.View item = parent.getChildAt(i);
                     if (item instanceof android.widget.TextView) {
