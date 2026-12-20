@@ -1229,3 +1229,78 @@ if _filter_strip_at >= 0:
 _layout_path.write_text(_layout_source, encoding="utf-8")
 
 print("LEICAM filter tray spacing refined: lifted 22dp.")
+
+# --- LEICAM upper filter placement and global tactile feedback --------------
+# Place the Filter shortcut directly above the Video / Photo mode selector.
+_layout_path = root / "app/src/main/res/layout/activity_main.xml"
+_layout_source = _layout_path.read_text(encoding="utf-8")
+_filter_id_at = _layout_source.find('android:id="@+id/leicam_filter_toggle"')
+if _filter_id_at < 0:
+    raise SystemExit("LEICAM Filter control is missing.")
+_filter_end_at = _layout_source.find("/>", _filter_id_at)
+_filter_xml = _layout_source[_filter_id_at:_filter_end_at]
+_filter_xml = _filter_xml.replace(
+    'app:layout_constraintBottom_toTopOf="@id/leicam_zoom_controls"',
+    'app:layout_constraintBottom_toTopOf="@id/camera_mode_holder"'
+)
+_filter_xml = _filter_xml.replace('android:layout_marginEnd="18dp"', '')
+if 'app:layout_constraintStart_toStartOf="parent"' not in _filter_xml:
+    _filter_xml += '\n        app:layout_constraintStart_toStartOf="parent"'
+if 'app:layout_constraintEnd_toEndOf="parent"' not in _filter_xml:
+    _filter_xml += '\n        app:layout_constraintEnd_toEndOf="parent"'
+_layout_source = _layout_source[:_filter_id_at] + _filter_xml + _layout_source[_filter_end_at:]
+_layout_path.write_text(_layout_source, encoding="utf-8")
+
+# Add tactile feedback to all clickable controls, including upstream controls,
+# LEICAM zoom/resolution controls, and the dynamically-created filter chips.
+_main_path = root / "app/src/main/kotlin/org/fossify/camera/activities/MainActivity.kt"
+_main_source = _main_path.read_text(encoding="utf-8")
+if "private fun setupLeicamHaptics()" not in _main_source:
+    _main_source = _main_source.replace(
+        "import android.graphics.Bitmap\n",
+        "import android.graphics.Bitmap\n"
+        "import android.view.HapticFeedbackConstants\n"
+        "import android.view.MotionEvent\n"
+        "import android.view.View\n"
+        "import android.view.ViewGroup\n",
+        1
+    )
+    _haptics_method = r'''
+    private fun setupLeicamHaptics() {
+        fun attach(view: View) {
+            if (view.isClickable || view.isLongClickable) {
+                view.isHapticFeedbackEnabled = true
+                view.setOnTouchListener { target, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_UP && target.isEnabled) {
+                        target.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    }
+                    false
+                }
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) {
+                    attach(view.getChildAt(index))
+                }
+            }
+        }
+        binding.root.post { attach(binding.root) }
+    }
+
+'''
+    _anchor = "    private fun animateCameraToggle() {"
+    if _anchor not in _main_source:
+        raise SystemExit("MainActivity haptics insertion anchor missing.")
+    _main_source = _main_source.replace(_anchor, _haptics_method + _anchor, 1)
+
+if "        setupLeicamHaptics()\n" not in _main_source:
+    _main_source = _main_source.replace(
+        "        setupLeicamZoomControls()\n",
+        "        setupLeicamZoomControls()\n        setupLeicamHaptics()\n",
+        1
+    )
+    if "        setupLeicamHaptics()\n" not in _main_source:
+        raise SystemExit("Could not hook global LEICAM haptics initialization.")
+_main_path.write_text(_main_source, encoding="utf-8")
+
+print("LEICAM UI: Filter shortcut raised above Video/Photo tabs; tactile feedback enabled for clickable controls.")
+
