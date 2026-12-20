@@ -334,3 +334,339 @@ if "LeicamFilterProcessor.createFilteredCopy" not in preview:
 
 print("Installed LEICAM photo filter selector and post-capture JPEG filter pipeline.")
 print("Original camera image is retained; selected grade is saved as a separate Pictures/LEICAM copy.")
+
+
+# --- LEICAM live preview, 4:3 default, and stabilization controls ----------
+my_preview = root / "app" / "src" / "main" / "kotlin" / "org" / "fossify" / "camera" / "interfaces" / "MyPreview.kt"
+settings_activity = root / "app" / "src" / "main" / "kotlin" / "org" / "fossify" / "camera" / "activities" / "SettingsActivity.kt"
+strings_file = root / "app" / "src" / "main" / "res" / "values" / "strings.xml"
+media_size_store = root / "app" / "src" / "main" / "kotlin" / "org" / "fossify" / "camera" / "helpers" / "MediaSizeStore.kt"
+image_quality_manager = root / "app" / "src" / "main" / "kotlin" / "org" / "fossify" / "camera" / "helpers" / "ImageQualityManager.kt"
+
+# Expose the selected preset to the actual CameraX preview implementation.
+iface = my_preview.read_text(encoding="utf-8")
+if "fun setPreviewFilter" not in iface:
+    iface = iface.replace("    fun isInPhotoMode(): Boolean\n", "    fun isInPhotoMode(): Boolean\n\n    fun setPreviewFilter(preset: String)\n", 1)
+    my_preview.write_text(iface, encoding="utf-8")
+
+activity = main_activity.read_text(encoding="utf-8")
+activity = activity.replace(
+    '                    preferences.edit().putString("filter", key).apply()\n                    refreshSelection()',
+    '                    preferences.edit().putString("filter", key).apply()\n                    mPreview?.setPreviewFilter(key)\n                    refreshSelection()'
+)
+if "mPreview?.setPreviewFilter(key)" not in activity:
+    raise SystemExit("Could not connect filter chips to the camera preview.")
+main_activity.write_text(activity, encoding="utf-8")
+
+preview = preview_file.read_text(encoding="utf-8")
+if "override fun setPreviewFilter" not in preview:
+    preview = preview.replace(
+        "import android.graphics.ImageDecoder\n",
+        "import android.graphics.ImageDecoder\n",
+        1
+    ) if "import android.graphics.ImageDecoder\n" in preview else preview
+    # Add required graphics and Camera2 interop imports.
+    import_anchor = "import android.content.Context\n"
+    extra_imports = (
+        "import android.graphics.ColorMatrix\n"
+        "import android.graphics.ColorMatrixColorFilter\n"
+        "import android.graphics.Paint\n"
+        "import android.hardware.camera2.CameraCharacteristics\n"
+        "import android.hardware.camera2.CameraMetadata\n"
+        "import android.hardware.camera2.CaptureRequest\n"
+        "import android.hardware.camera2.CameraManager\n"
+        "import android.view.View\n"
+        "import androidx.camera.camera2.interop.Camera2Interop\n"
+        "import androidx.camera.camera2.interop.Camera2CameraInfo\n"
+        "import androidx.camera.view.PreviewView.ImplementationMode\n"
+    )
+    if "import android.graphics.ColorMatrix\n" not in preview:
+        preview = preview.replace(import_anchor, import_anchor + extra_imports, 1)
+
+    # Ensure the preview uses TextureView so a hardware color-matrix layer can grade the live feed.
+    preview = preview.replace(
+        "    init {\n        bindToLifeCycle()\n    }",
+        "    init {\n        previewView.implementationMode = ImplementationMode.COMPATIBLE\n"
+        "        bindToLifeCycle()\n    }",
+        1
+    )
+
+    # Apply live color matrix to the PreviewView hardware layer. Reset fully for Original.
+    method = r'''
+    override fun setPreviewFilter(preset: String) {
+        val matrix = when (preset) {
+            "natural" -> ColorMatrix().apply { setSaturation(1.08f) }
+            "vivid" -> ColorMatrix().apply { setSaturation(1.30f) }
+            "warm" -> ColorMatrix(floatArrayOf(
+                1.04f, 0f, 0f, 0f, 9f, 0f, 1f, 0f, 0f, 2f,
+                0f, 0f, 0.93f, 0f, -7f, 0f, 0f, 0f, 1f, 0f
+            ))
+            "cool" -> ColorMatrix(floatArrayOf(
+                0.94f, 0f, 0f, 0f, -5f, 0f, 1f, 0f, 0f, 1f,
+                0f, 0f, 1.06f, 0f, 8f, 0f, 0f, 0f, 1f, 0f
+            ))
+            "classic" -> ColorMatrix(floatArrayOf(
+                0.393f, 0.769f, 0.189f, 0f, 0f,
+                0.349f, 0.686f, 0.168f, 0f, 0f,
+                0.272f, 0.534f, 0.131f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+            "bw" -> ColorMatrix().apply { setSaturation(0f) }
+            else -> null
+        }
+        if (matrix == null) {
+            previewView.setLayerType(View.LAYER_TYPE_NONE, null)
+        } else {
+            val layerPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(matrix)
+            }
+            previewView.setLayerType(View.LAYER_TYPE_HARDWARE, layerPaint)
+        }
+        previewView.invalidate()
+    }
+
+'''
+    anchor = "    private fun bindToLifeCycle() {"
+    if anchor not in preview:
+        raise SystemExit("CameraXPreview lifecycle anchor not found for live filters.")
+    preview = preview.replace(anchor, method + anchor, 1)
+
+    # Reapply persisted preset after the camera session is rebound.
+    anchor = "        setupZoomAndFocus()\n        setFlashlightState(config.flashlightState)"
+    preview = preview.replace(
+        anchor,
+        "        setupZoomAndFocus()\n"
+        "        setPreviewFilter(activity.getSharedPreferences(\"leicam_camera\", Context.MODE_PRIVATE)\n"
+        "            .getString(\"filter\", \"original\") ?: \"original\")\n"
+        "        setFlashlightState(config.flashlightState)",
+        1
+    )
+preview_file.write_text(preview, encoding="utf-8")
+
+# Make fresh installations start at the 4:3 photo resolution for each lens.
+config = config_file.read_text(encoding="utf-8")
+if "var backPhotoAspectRatioInitialized" not in config:
+    config = config.replace(
+        "    var backVideoResIndex: Int\n",
+        "    var backPhotoAspectRatioInitialized: Boolean\n"
+        "        get() = prefs.getBoolean(\"back_photo_ratio_initialized\", false)\n"
+        "        set(value) = prefs.edit().putBoolean(\"back_photo_ratio_initialized\", value).apply()\n\n"
+        "    var frontPhotoAspectRatioInitialized: Boolean\n"
+        "        get() = prefs.getBoolean(\"front_photo_ratio_initialized\", false)\n"
+        "        set(value) = prefs.edit().putBoolean(\"front_photo_ratio_initialized\", value).apply()\n\n"
+        "    var backVideoResIndex: Int\n",
+        1
+    )
+    config_file.write_text(config, encoding="utf-8")
+
+iqm = image_quality_manager.read_text(encoding="utf-8")
+old = '''        var index = mediaSizeStore.getCurrentSizeIndex(
+            isPhotoCapture = true, isFrontCamera = isFrontCamera
+        )
+        index = index.coerceAtMost(resolutions.lastIndex).coerceAtLeast(0)
+        return resolutions[index]'''
+new = '''        var index = mediaSizeStore.getCurrentSizeIndex(
+            isPhotoCapture = true, isFrontCamera = isFrontCamera
+        )
+        val initialized = if (isFrontCamera) {
+            activity.config.frontPhotoAspectRatioInitialized
+        } else {
+            activity.config.backPhotoAspectRatioInitialized
+        }
+        if (!initialized) {
+            val fourByThreeIndex = resolutions.indexOfFirst {
+                kotlin.math.abs(it.width.toFloat() / it.height.toFloat() - 4f / 3f) < 0.015f
+            }
+            if (fourByThreeIndex >= 0) {
+                index = fourByThreeIndex
+                mediaSizeStore.storeSize(true, isFrontCamera, index)
+            }
+            if (isFrontCamera) {
+                activity.config.frontPhotoAspectRatioInitialized = true
+            } else {
+                activity.config.backPhotoAspectRatioInitialized = true
+            }
+        }
+        index = index.coerceAtMost(resolutions.lastIndex).coerceAtLeast(0)
+        return resolutions[index]'''
+if old not in iqm:
+    raise SystemExit("ImageQualityManager resolution selection anchor not found.")
+iqm = iqm.replace(old, new, 1)
+image_quality_manager.write_text(iqm, encoding="utf-8")
+
+# Persist user stabilization preferences and expose switches in Settings.
+config = config_file.read_text(encoding="utf-8")
+if "var enableOis" not in config:
+    config = config.replace(
+        "    var maxBrightness: Boolean\n",
+        "    var enableOis: Boolean\n"
+        "        get() = prefs.getBoolean(\"enable_ois\", false)\n"
+        "        set(value) = prefs.edit().putBoolean(\"enable_ois\", value).apply()\n\n"
+        "    var enableEis: Boolean\n"
+        "        get() = prefs.getBoolean(\"enable_eis\", false)\n"
+        "        set(value) = prefs.edit().putBoolean(\"enable_eis\", value).apply()\n\n"
+        "    var maxBrightness: Boolean\n",
+        1
+    )
+    config_file.write_text(config, encoding="utf-8")
+
+settings_xml = root / "app" / "src" / "main" / "res" / "layout" / "activity_settings.xml"
+sx = settings_xml.read_text(encoding="utf-8")
+if "settings_ois_holder" not in sx:
+    anchor = '''                <RelativeLayout
+                    android:id="@+id/settings_max_brightness_holder"'''
+    block = '''                <RelativeLayout
+                    android:id="@+id/settings_ois_holder"
+                    style="@style/SettingsHolderCheckboxStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <org.fossify.commons.views.MyMaterialSwitch
+                        android:id="@+id/settings_ois"
+                        style="@style/SettingsSwitchStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/leicam_ois" />
+                </RelativeLayout>
+
+                <RelativeLayout
+                    android:id="@+id/settings_eis_holder"
+                    style="@style/SettingsHolderCheckboxStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <org.fossify.commons.views.MyMaterialSwitch
+                        android:id="@+id/settings_eis"
+                        style="@style/SettingsSwitchStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/leicam_eis" />
+                </RelativeLayout>
+
+'''
+    if anchor not in sx:
+        raise SystemExit("Settings XML stabilization insertion anchor not found.")
+    sx = sx.replace(anchor, block + anchor, 1)
+    settings_xml.write_text(sx, encoding="utf-8")
+
+strings = strings_file.read_text(encoding="utf-8")
+if "name=\"leicam_ois\"" not in strings:
+    strings = strings.replace(
+        "</resources>",
+        '    <string name="leicam_ois">Optical image stabilization (OIS)</string>\n'
+        '    <string name="leicam_eis">Electronic image stabilization (EIS)</string>\n'
+        "</resources>",
+        1
+    )
+    strings_file.write_text(strings, encoding="utf-8")
+
+settings = settings_activity.read_text(encoding="utf-8")
+if "private fun setupLeicamStabilization()" not in settings:
+    settings = settings.replace(
+        "        setupCaptureMode()\n",
+        "        setupCaptureMode()\n        setupLeicamStabilization()\n",
+        1
+    )
+    method = r'''
+    private fun setupLeicamStabilization() = binding.apply {
+        settingsOis.isChecked = config.enableOis
+        settingsOisHolder.setOnClickListener {
+            settingsOis.toggle()
+            config.enableOis = settingsOis.isChecked
+        }
+        settingsEis.isChecked = config.enableEis
+        settingsEisHolder.setOnClickListener {
+            settingsEis.toggle()
+            config.enableEis = settingsEis.isChecked
+        }
+    }
+
+'''
+    anchor = "    private fun setupCaptureMode() {"
+    if anchor not in settings:
+        raise SystemExit("SettingsActivity stabilization method anchor not found.")
+    settings = settings.replace(anchor, method + anchor, 1)
+    settings_activity.write_text(settings, encoding="utf-8")
+
+# Only request stabilization modes when the active physical camera advertises them.
+preview = preview_file.read_text(encoding="utf-8")
+if "private fun supportsCamera2Mode" not in preview:
+    helper = r'''
+    private fun supportsCamera2Mode(characteristic: CameraCharacteristics.Key<IntArray>, mode: Int): Boolean {
+        return try {
+            val manager = activity.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val targetFacing = if (isFrontCameraInUse()) {
+                CameraCharacteristics.LENS_FACING_FRONT
+            } else {
+                CameraCharacteristics.LENS_FACING_BACK
+            }
+            manager.cameraIdList.any { id ->
+                val chars = manager.getCameraCharacteristics(id)
+                chars.get(CameraCharacteristics.LENS_FACING) == targetFacing &&
+                    (chars.get(characteristic)?.contains(mode) == true)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+'''
+    anchor = "    private fun buildPreview(resolution: Size, rotation: Int): Preview {"
+    if anchor not in preview:
+        raise SystemExit("CameraXPreview preview builder anchor not found.")
+    preview = preview.replace(anchor, helper + anchor, 1)
+
+    preview = preview.replace(
+        '''    private fun buildPreview(resolution: Size, rotation: Int): Preview {
+        return Preview.Builder()
+            .setTargetRotation(rotation)
+            .setResolutionSelector(getResolutionSelector(resolution))
+            .build().apply {''',
+        '''    private fun buildPreview(resolution: Size, rotation: Int): Preview {
+        val builder = Preview.Builder()
+            .setTargetRotation(rotation)
+            .setResolutionSelector(getResolutionSelector(resolution))
+        if (config.enableEis && supportsCamera2Mode(
+                CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES,
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON
+            )) {
+            Camera2Interop.Extender(builder).setCaptureRequestOption(
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON
+            )
+        }
+        return builder.build().apply {''',
+        1
+    )
+
+    preview = preview.replace(
+        '''    private fun buildImageCapture(resolution: Size, rotation: Int): ImageCapture {
+        return Builder()
+            .setCaptureMode(getCaptureMode())
+            .setFlashMode(flashMode)
+            .setJpegQuality(config.photoQuality)
+            .setTargetRotation(rotation)
+            .setResolutionSelector(getResolutionSelector(resolution))
+            .build()
+    }''',
+        '''    private fun buildImageCapture(resolution: Size, rotation: Int): ImageCapture {
+        val builder = Builder()
+            .setCaptureMode(getCaptureMode())
+            .setFlashMode(flashMode)
+            .setJpegQuality(config.photoQuality)
+            .setTargetRotation(rotation)
+            .setResolutionSelector(getResolutionSelector(resolution))
+        if (config.enableOis && supportsCamera2Mode(
+                CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION,
+                CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON
+            )) {
+            Camera2Interop.Extender(builder).setCaptureRequestOption(
+                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON
+            )
+        }
+        return builder.build()
+    }''',
+        1
+    )
+    preview_file.write_text(preview, encoding="utf-8")
+
+print("LEICAM enhancements: live viewfinder color grading, first-run 4:3 photo default, OIS/EIS settings with Camera2 capability checks.")
