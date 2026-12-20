@@ -88,6 +88,37 @@ if "private void setupLeicamUi()" not in activity:
         shell.addView(filtersScroll, new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
 
+
+        // Direct zoom presets; Preview maps requested magnification to supported camera ratios.
+        android.widget.LinearLayout zoomRow = new android.widget.LinearLayout(this);
+        zoomRow.setGravity(android.view.Gravity.CENTER);
+        zoomRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        zoomRow.setPadding(0, dp(8), 0, dp(8));
+        addLeicamZoom(zoomRow, "1×", 1.0f);
+        addLeicamZoom(zoomRow, "2×", 2.0f);
+        addLeicamZoom(zoomRow, "5×", 5.0f);
+        shell.addView(zoomRow, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+
+        // Last captured item preview, refreshed after capture and when the activity resumes.
+        final android.widget.ImageView lastShot = new android.widget.ImageView(this);
+        lastShot.setTag("leicam_latest_thumbnail");
+        lastShot.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        lastShot.setBackgroundColor(0xff292929);
+        android.graphics.drawable.GradientDrawable thumbBg = new android.graphics.drawable.GradientDrawable();
+        thumbBg.setColor(0xff292929);
+        thumbBg.setCornerRadius(dp(10));
+        lastShot.setBackground(thumbBg);
+        android.widget.LinearLayout.LayoutParams thumbParams = new android.widget.LinearLayout.LayoutParams(dp(58), dp(58));
+        thumbParams.topMargin = dp(8);
+        shell.addView(lastShot, thumbParams);
+        lastShot.setOnClickListener(v -> {
+            android.view.View gallery = findViewById(R.id.gallery);
+            if (gallery != null) gallery.performClick();
+        });
+        refreshLeicamThumbnail(lastShot);
+        lastShot.setContentDescription("Latest photo or video");
+
         android.widget.Space spacer = new android.widget.Space(this);
         shell.addView(spacer, new android.widget.LinearLayout.LayoutParams(1, 0, 1f));
 
@@ -128,6 +159,69 @@ if "private void setupLeicamUi()" not in activity:
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT);
         host.addView(overlay, overlayParams);
         applyLeicamLegacyControlVisibility();
+    }
+
+
+    private void addLeicamZoom(android.widget.LinearLayout parent, String title, float requested) {
+        android.widget.TextView chip = label(title, 12, 0xffeeeeee, true);
+        chip.setPadding(dp(18), 0, dp(18), 0);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(requested == 1.0f ? 0xffeeeeee : 0xcc202020);
+        bg.setCornerRadius(dp(18));
+        chip.setBackground(bg);
+        chip.setTextColor(requested == 1.0f ? 0xff111111 : 0xffeeeeee);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+        lp.setMargins(dp(5), 0, dp(5), 0);
+        parent.addView(chip, lp);
+        chip.setOnClickListener(v -> {
+            try {
+                java.util.List<Integer> ratios = preview != null ? preview.getSupportedZoomRatios() : null;
+                if (ratios == null || ratios.isEmpty()) {
+                    android.widget.Toast.makeText(this, "Zoom tidak tersedia", android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int best = 0;
+                float bestDiff = Float.MAX_VALUE;
+                for (int i = 0; i < ratios.size(); i++) {
+                    float actual = ratios.get(i) / 100.0f;
+                    float diff = Math.abs(actual - requested);
+                    if (diff < bestDiff) { bestDiff = diff; best = i; }
+                }
+                preview.zoomTo(best);
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    android.view.View item = parent.getChildAt(i);
+                    if (item instanceof android.widget.TextView) {
+                        boolean active = item == chip;
+                        android.graphics.drawable.GradientDrawable selected = new android.graphics.drawable.GradientDrawable();
+                        selected.setColor(active ? 0xffeeeeee : 0xcc202020);
+                        selected.setCornerRadius(dp(18));
+                        item.setBackground(selected);
+                        ((android.widget.TextView)item).setTextColor(active ? 0xff111111 : 0xffeeeeee);
+                    }
+                }
+            } catch (Exception e) {
+                android.util.Log.w(TAG, "leicam zoom preset failed", e);
+            }
+        });
+    }
+
+    private void refreshLeicamThumbnail(android.widget.ImageView target) {
+        try {
+            StorageUtils.Media media = applicationInterface.getStorageUtils().getLatestMedia();
+            if (media == null || media.uri == null) return;
+            android.graphics.Bitmap bitmap;
+            if (media.video) {
+                bitmap = android.provider.MediaStore.Video.Thumbnails.getThumbnail(
+                        getContentResolver(), media.id, android.provider.MediaStore.Video.Thumbnails.MINI_KIND, null);
+            } else {
+                bitmap = android.provider.MediaStore.Images.Thumbnails.getThumbnail(
+                        getContentResolver(), media.id, android.provider.MediaStore.Images.Thumbnails.MINI_KIND, null);
+            }
+            if (bitmap != null) target.setImageBitmap(bitmap);
+        } catch (Exception e) {
+            android.util.Log.w(TAG, "leicam thumbnail unavailable", e);
+        }
     }
 
     private int dp(float value) {
