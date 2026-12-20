@@ -1286,7 +1286,7 @@ if _top_id_at >= 0:
     if 'android:layout_marginStart="14dp"' not in _top_xml:
         _top_xml = _top_xml.replace(
             'android:layout_width="40dp"',
-            'android:layout_width="40dp"\\n        android:layout_marginStart="14dp"',
+            'android:layout_width="40dp"\n        android:layout_marginStart="14dp"',
             1
         )
     _layout_source = _layout_source[:_top_id_at] + _top_xml + _layout_source[_top_end_at:]
@@ -1298,7 +1298,7 @@ if _filter_strip_at >= 0:
     _filter_strip_end = _layout_source.find("</HorizontalScrollView>", _filter_strip_at)
     _filter_strip_xml = _layout_source[_filter_strip_at:_filter_strip_end]
     _filter_strip_xml = _re.sub(
-        r'android:layout_marginBottom="\\d+dp"',
+        r'android:layout_marginBottom="\d+dp"',
         'android:layout_marginBottom="22dp"',
         _filter_strip_xml,
         count=1
