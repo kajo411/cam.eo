@@ -363,12 +363,23 @@ if "private fun setupLeicamFilters()" not in activity:
         refreshSelection()
         binding.filterStrip.beGone()
         binding.leicamFilterToggle.beVisibleIf(isInPhotoMode())
+        binding.leicamFilterToggle.isClickable = true
+        binding.leicamFilterToggle.isFocusable = true
+        binding.leicamFilterToggle.elevation = 24.dp.toFloat()
+        binding.filterStrip.elevation = 23.dp.toFloat()
         binding.leicamFilterToggle.setOnClickListener {
-            if (binding.filterStrip.visibility == android.view.View.VISIBLE) {
-                binding.filterStrip.beGone()
+            val shouldShow = binding.filterStrip.visibility != android.view.View.VISIBLE
+            binding.filterStrip.visibility = if (shouldShow && isInPhotoMode()) {
+                android.view.View.VISIBLE
             } else {
-                binding.filterStrip.beVisibleIf(isInPhotoMode())
+                android.view.View.GONE
             }
+            if (shouldShow) binding.filterStrip.bringToFront()
+            binding.leicamFilterToggle.bringToFront()
+        }
+        binding.leicamFilterToggle.post {
+            binding.leicamFilterToggle.bringToFront()
+            binding.leicamFilterToggle.isEnabled = true
         }
     }
 
@@ -937,8 +948,8 @@ if "var leicamPhotoAspectRatio" not in config:
     anchor = "    var enableOis: Boolean\n"
     block = (
         "    var leicamPhotoAspectRatio: String\n"
-        "        get() = prefs.getString(\"leicam_photo_aspect_ratio\", \"4:3\") ?: \"4:3\"\n"
-        "        set(value) = prefs.edit().putString(\"leicam_photo_aspect_ratio\", value).apply()\n\n"
+        "        get() = \"4:3\"\n"
+        "        set(@Suppress(\"UNUSED_PARAMETER\") value) { prefs.edit().putString(\"leicam_photo_aspect_ratio\", \"4:3\").apply() }\n\n"
     )
     if anchor not in config:
         raise SystemExit("Config OIS insertion anchor not found for photo aspect ratio.")
@@ -1000,17 +1011,10 @@ if "private fun setupLeicamPhotoAspectRatio()" not in settings:
         }
         refreshAspectRatio()
         settingsLeicamPhotoAspectRatioHolder.setOnClickListener {
-            val items = arrayListOf(
-                RadioItem(0, "4:3"),
-                RadioItem(1, "16:9")
-            )
-            val selected = if (config.leicamPhotoAspectRatio == "16:9") 1 else 0
-            RadioGroupDialog(this@SettingsActivity, items, selected) { choice ->
-                config.leicamPhotoAspectRatio = if ((choice as Int) == 1) "16:9" else "4:3"
-                config.backPhotoResIndex = 0
-                config.frontPhotoResIndex = 0
-                refreshAspectRatio()
-            }
+            config.leicamPhotoAspectRatio = "4:3"
+            config.backPhotoResIndex = 0
+            config.frontPhotoResIndex = 0
+            refreshAspectRatio()
         }
     }
 
@@ -1038,8 +1042,8 @@ if "val requestedRatio = activity.config.leicamPhotoAspectRatio" not in iqm:
             .sortedByDescending {
                 it.getAspectRatio(activity).split(":").firstOrNull()?.toIntOrNull()
             }
-            .filter { it.isSupported(fullScreenSize.isSixteenToNine()) }
-        val requestedRatio = activity.config.leicamPhotoAspectRatio
+            
+        val requestedRatio = "4:3"
         val ratioParts = requestedRatio.split(":")
         val targetRatio = if (ratioParts.size == 2) {
             ratioParts[0].toFloatOrNull()?.div(ratioParts[1].toFloatOrNull() ?: 1f)
