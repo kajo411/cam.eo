@@ -330,13 +330,7 @@ if _ai_call not in _processor:
         raise SystemExit("AI Enhance: processor insertion anchor not found.")
     _processor = _processor.replace(_marker, _ai_call + "\n", 1)
 
-_old_name = 'put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")'
-_new_name = 'put(MediaStore.Images.Media.DISPLAY_NAME, if (preset == "ai_light") "leicam_" + System.currentTimeMillis() + "_AI.jpg" else "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")'
-if _old_name in _processor:
-    _processor = _processor.replace(_old_name, _new_name, 1)
-elif _new_name not in _processor:
-    raise SystemExit("AI Enhance: output filename anchor not found.")
-
+# prepare-upstream already assigns the AI suffix when aiEnabled is true.
 _desc = 'put(MediaStore.Images.Media.DESCRIPTION, if (preset == "ai_light") "LEICAM AI Enhanced: Yes (light on-device processing)" else "LEICAM filter: " + preset)'
 if _desc not in _processor:
     _meta_anchor = '                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")'
