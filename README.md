@@ -1,36 +1,18 @@
-# LEICAM
+# NexCam
 
-**A simple, modern Android camera app made with POCO X8 Pro in mind.**
+**An Android computational photography camera project targeting POCO X8 Pro (Klee).**
 
-LEICAM is an open-source camera app based on [Fossify Camera](https://github.com/FossifyOrg/Camera). It has a clean, easy-to-use design with useful camera features like photo filters, zoom controls, and resolution options. The project is made to provide a comfortable photo-taking experience, especially on the POCO X8 Pro.
+NexCam is an independent camera app project based on Google's [Jetpack Camera App](https://github.com/google/jetpack-camera-app), a CameraX, Kotlin and Jetpack Compose reference camera application.
 
-> LEICAM is an independent community project. It is not affiliated with, endorsed by, or an official product of Leica, Xiaomi, or POCO.
+> NexCam is an independent community project. It is not affiliated with or endorsed by Google, Xiaomi, or POCO.
 
-## Project goals
+## Development priorities
 
-- Deliver a clean, modern camera interface with quick access to the controls used most often.
-- Keep the app lightweight and maintainable by building on the Fossify Camera open-source codebase.
-- Prioritize stability and compatibility on POCO X8 Pro (`klee`).
-- Use Android Camera2 capabilities where supported by the device's camera HAL.
-- Prefer reliable fallbacks over controls that appear available but are not supported by the hardware.
-
-## Current features
-
-- Leica-inspired LEICAM branding and interface.
-- Photo and video capture inherited from the Fossify Camera base.
-- Quick zoom presets: **1×, 2×, and 5×**, with animated transitions, constrained by the active camera's supported zoom range.
-- Photo filter presets: Original, Natural, Vivid, Warm, Cool, Classic, and B&W.
-- **4:3** photo framing, with 12MP and 50MP options when supported by the device.
-- Stabilization preferences for OIS/EIS, subject to the active camera and device HAL capabilities.
-- Automated Android debug builds through GitHub Actions.
-
-Feature availability can vary by camera, resolution, and firmware. A preference does not guarantee that the device exposes or applies the corresponding hardware feature in every capture mode.
-
-## Camera processing approach
-
-LEICAM aims to use standard Android camera APIs and supported device capabilities. Where available, Camera2 controls and CameraX Extensions may be evaluated for vendor-provided processing modes. If a device mode is unavailable, the app should fall back to the standard camera path.
-
-The proprietary Xiaomi/POCO stock-camera image pipeline is not included. LEICAM therefore does not promise identical image processing or image quality to the stock camera. HDR, RAW capture, and vendor-specific modes should be considered available only after they are implemented and verified on-device.
+1. Establish a clean, launchable camera baseline before adding custom features.
+2. Keep each feature change isolated and testable.
+3. Prioritize camera lifecycle, preview, capture, storage and device compatibility.
+4. Add image-quality processing only after the baseline is verified on the target phone.
+5. Never represent a software upscale as native sensor resolution or claim hardware stabilization unless the device reports and applies it.
 
 ## Target device
 
@@ -38,66 +20,79 @@ The proprietary Xiaomi/POCO stock-camera image pipeline is not included. LEICAM 
 |---|---|
 | Device | POCO X8 Pro |
 | Codename | `klee` |
-| Android camera stack | Camera2 / CameraX where supported |
-| Base project | [Fossify Camera](https://github.com/FossifyOrg/Camera) |
+| Camera stack | CameraX / Camera2 where supported |
+| Source base | Google Jetpack Camera App |
+| Application ID | `com.nexcam.camera` |
 
-Other Android devices may build or run, but they are not the primary compatibility target.
+Other Android devices may build or run, but real-device validation is required.
 
-## Build
+## Feature roadmap
 
-### Automated build
+### Baseline first
+- Google Jetpack Camera App source with NexCam app identity.
+- Verify launch, permissions, live preview, photo capture, video capture and media saving.
+- Keep upstream camera behavior intact until baseline testing is complete.
 
-Every push to `main` triggers the **LEICAM Android Build** workflow. You can also start it manually from the repository's **Actions** tab.
+### Planned camera controls
+- 4:3 photo framing as the preferred default.
+- Zoom presets: 1×, 2× and 5×, constrained by device capabilities.
+- OIS/EIS only when the active camera and firmware expose the relevant capabilities.
+- Resolution choices only when backed by actual supported output sizes.
 
-1. Open **Actions**.
-2. Select **LEICAM Android Build**.
-3. Open a successful workflow run.
-4. Download the `LEICAM-debug` artifact.
-5. Extract the ZIP to access the debug APK.
+### Filter set
+The intended filter selector is deliberately limited to exactly four entries:
+- **OFF** — no color treatment.
+- **NAT**
+- **VIV**
+- **HCNAT**
 
-Build artifacts are temporary and are currently retained for **14 days**. Debug APKs are intended for testing, not as signed production releases.
+No extra presets or duplicate filter packs are planned. The filters will be added after the clean camera baseline is stable, and each selection must affect the saved image rather than only the preview UI.
 
-### Local build
+### Computational photography
+Planned investigation, not yet implemented or verified:
+- Multi-frame capture and frame alignment.
+- Motion/ghost rejection before frame fusion.
+- Noise reduction that preserves real detail.
+- Natural tone mapping and restrained sharpening.
+- Optional post-capture enhancement with an original image preserved safely.
 
-The workflow checks out the latest Fossify Camera source, applies the LEICAM configuration, and builds the Foss debug variant.
+The proprietary Google Pixel or Xiaomi stock-camera pipelines are not part of this project. Results will depend on the camera HAL, sensor modes, firmware and device capabilities.
 
-Requirements:
-- Git
-- Python 3
-- JDK 17
+## Build and test releases
 
-Example:
+Every push to `main` triggers GitHub Actions. A successful build:
+1. Checks out the current Google Jetpack Camera App source.
+2. Applies NexCam's package ID and launcher name without renaming Google's internal Kotlin namespace.
+3. Builds the `stableDebug` APK.
+4. Uploads the APK as a workflow artifact.
+5. Publishes a GitHub **pre-release** tagged `nexcam-test-<run>-<attempt>`.
+
+Open the [GitHub Releases](https://github.com/kajo411/leicam/releases) page and download the APK from the newest **NexCam Test** pre-release. These are debug test builds, not production-signed releases.
+
+You can also inspect the [GitHub Actions build history](https://github.com/kajo411/leicam/actions).
+
+## Local build
+
+Requirements: Git, Python 3, and JDK 17 or newer.
 
 ```bash
 git clone https://github.com/kajo411/leicam.git
 cd leicam
-git clone --depth 1 https://github.com/FossifyOrg/Camera.git upstream
-python3 scripts/prepare-upstream.py upstream
+git clone --depth 1 https://github.com/google/jetpack-camera-app.git upstream
+python3 scripts/prepare-nexcam.py upstream
 cd upstream
 chmod +x gradlew
-./gradlew --no-daemon :app:assembleFossDebug
+./gradlew --no-daemon :app:assembleStableDebug
 ```
 
 The APK is generated under:
 
 ```
-upstream/app/build/outputs/apk/foss/debug/
+upstream/app/build/outputs/apk/stable/debug/
 ```
 
-## Development status
+## Licensing and attribution
 
-LEICAM is under active development. The POCO X8 Pro is the primary test target, and real-device testing is required for camera behavior that depends on firmware, sensor modes, or the camera HAL.
+The upstream Google Jetpack Camera App is licensed under Apache License 2.0. NexCam must retain the upstream license and copyright notices and include attribution for upstream-derived code. See the upstream [LICENSE](https://github.com/google/jetpack-camera-app/blob/main/LICENSE).
 
-Planned investigation areas include device capability diagnostics, supported vendor camera extensions, and further image-quality improvements. These are not claims that those features are already implemented.
-
-## Credits and license
-
-- Camera application base: [Fossify Camera](https://github.com/FossifyOrg/Camera).
-- LEICAM-specific changes are maintained in this repository.
-- The project retains the upstream **GPL-3.0** licensing requirements. See [LICENSE](LICENSE) for the applicable license text and notices.
-
-## Latest build status
-
-[![LEICAM Android Build](https://github.com/kajo411/leicam/actions/workflows/android-build.yml/badge.svg?branch=main)](https://github.com/kajo411/leicam/actions/workflows/android-build.yml)
-
-[View build history and download artifacts](https://github.com/kajo411/leicam/actions/workflows/android-build.yml)
+NexCam is under active development. A successful CI build confirms compilation and packaging only; camera behavior and image quality must still be tested on the target device.
