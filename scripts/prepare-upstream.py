@@ -2,6 +2,7 @@
 """Apply minimal LEICAM branding to a clean Open Camera checkout."""
 
 from pathlib import Path
+import re
 import sys
 
 root = Path(sys.argv[1]).resolve()
@@ -34,11 +35,11 @@ if not activity_file.is_file():
     raise SystemExit("MainActivity.java was not found; refusing to patch the UI.")
 
 activity = activity_file.read_text(encoding="utf-8")
-preview_init = "preview = new Preview(applicationInterface, ((ViewGroup) this.findViewById(R.id.preview)));"
+preview_match = re.search(r"(?m)^\\s*preview\\s*=\\s*new Preview\\([\\s\\S]*?\\);", activity)
 if "setupLeicamUi();" not in activity:
-    if preview_init not in activity:
+    if preview_match is None:
         raise SystemExit("Preview initialization point was not found; refusing to patch the UI.")
-    activity = activity.replace(preview_init, preview_init + "\n        setupLeicamUi();", 1)
+    activity = activity[:preview_match.end()] + "\\n        setupLeicamUi();" + activity[preview_match.end():]
 
 if "private void setupLeicamUi()" not in activity:
     method = r'''
