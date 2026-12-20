@@ -1372,3 +1372,121 @@ _main_path.write_text(_main_source, encoding="utf-8")
 
 print("LEICAM UI: Filter shortcut raised above Video/Photo tabs; tactile feedback enabled for clickable controls.")
 
+
+
+# --- LEICAM visible post-capture AI processing state -----------------------
+# Keep the camera responsive while the original JPEG is safely saved and the
+# enhanced copy is generated in the background.
+_processing_listener = root / "app/src/main/kotlin/org/fossify/camera/implementations/CameraXPreviewListener.kt"
+_processing_activity = root / "app/src/main/kotlin/org/fossify/camera/activities/MainActivity.kt"
+_processing_layout = root / "app/src/main/res/layout/activity_main.xml"
+
+_listener_source = _processing_listener.read_text(encoding="utf-8")
+if "fun onImageProcessingStarted()" not in _listener_source:
+    _listener_source = _listener_source.replace(
+        "    fun onPhotoCaptureEnd()\n",
+        "    fun onPhotoCaptureEnd()\n"
+        "    fun onImageProcessingStarted() {}\n"
+        "    fun onImageProcessingFinished() {}\n",
+        1
+    )
+    _processing_listener.write_text(_listener_source, encoding="utf-8")
+
+_preview_source = preview_file.read_text(encoding="utf-8")
+_old_processing_callback = '''                                    activity.runOnUiThread { listener.onPhotoCaptureEnd() }
+                                    val preferences = activity.getSharedPreferences(
+                                        "leicam_camera", Context.MODE_PRIVATE
+                                    )'''
+_new_processing_callback = '''                                    activity.runOnUiThread {
+                                        listener.onPhotoCaptureEnd()
+                                        listener.onImageProcessingStarted()
+                                    }
+                                    val preferences = activity.getSharedPreferences(
+                                        "leicam_camera", Context.MODE_PRIVATE
+                                    )'''
+if _old_processing_callback in _preview_source:
+    _preview_source = _preview_source.replace(
+        _old_processing_callback, _new_processing_callback, 1
+    )
+    _preview_source = _preview_source.replace(
+        '''                                        activity.runOnUiThread {
+                                            listener.onMediaSaved(filteredUri ?: savedUri)
+                                        }''',
+        '''                                        activity.runOnUiThread {
+                                            listener.onImageProcessingFinished()
+                                            listener.onMediaSaved(filteredUri ?: savedUri)
+                                        }''',
+        1
+    )
+    preview_file.write_text(_preview_source, encoding="utf-8")
+elif "listener.onImageProcessingStarted()" not in _preview_source:
+    raise SystemExit("Could not locate LEICAM post-capture callback for processing state.")
+
+_layout_source = _processing_layout.read_text(encoding="utf-8")
+if 'android:id="@+id/leicam_processing_overlay"' not in _layout_source:
+    _overlay = '''    <LinearLayout
+        android:id="@+id/leicam_processing_overlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:background="#D9161616"
+        android:elevation="32dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ProgressBar
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@android:color/white" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="Processing image"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+
+'''
+    _overlay_anchor = '    <FrameLayout\n        android:id="@+id/top_options"'
+    if _overlay_anchor not in _layout_source:
+        raise SystemExit("Could not find top options anchor for processing overlay.")
+    _layout_source = _layout_source.replace(_overlay_anchor, _overlay + _overlay_anchor, 1)
+    _processing_layout.write_text(_layout_source, encoding="utf-8")
+
+_activity_source = _processing_activity.read_text(encoding="utf-8")
+if "override fun onImageProcessingStarted()" not in _activity_source:
+    _processing_methods = '''
+    override fun onImageProcessingStarted() {
+        runOnUiThread {
+            if (!isDestroyed) binding.leicamProcessingOverlay.beVisible()
+        }
+    }
+
+    override fun onImageProcessingFinished() {
+        runOnUiThread {
+            if (!isDestroyed) binding.leicamProcessingOverlay.beGone()
+        }
+    }
+
+'''
+    _processing_anchor = "    override fun onPhotoCaptureStart() {"
+    if _processing_anchor not in _activity_source:
+        raise SystemExit("Could not find MainActivity photo capture callback anchor.")
+    _activity_source = _activity_source.replace(
+        _processing_anchor, _processing_methods + _processing_anchor, 1
+    )
+    _processing_activity.write_text(_activity_source, encoding="utf-8")
+
+print("LEICAM: visible Processing image indicator is shown during background AI enhancement.")
