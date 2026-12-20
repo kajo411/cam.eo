@@ -373,6 +373,28 @@ replace_once(
     "FakeQuickSettingsController video quality handler",
 )
 
+# The Compose preview/test no-op controller must implement the extended API too.
+quick_settings_screen = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/quicksettings/QuickSettingsScreen.kt"
+replace_once(
+    quick_settings_screen,
+    """import com.google.jetpackcamera.model.LensFacing""",
+    """import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality""",
+    "NoOpQuickSettingsController VideoQuality import",
+)
+replace_once(
+    quick_settings_screen,
+    """    override fun setImageFormat(imageOutputFormat: ImageOutputFormat) {}
+
+    override fun setCaptureMode(captureMode: CaptureMode) {}""",
+    """    override fun setImageFormat(imageOutputFormat: ImageOutputFormat) {}
+
+    override fun setVideoQuality(videoQuality: VideoQuality) {}
+
+    override fun setCaptureMode(captureMode: CaptureMode) {}""",
+    "NoOpQuickSettingsController video quality implementation",
+)
+
 # The upstream toggle intentionally hides itself while the legacy STANDARD mode is selected.
 # Keep the two explicit choices visible and display legacy STANDARD as Photo until the user switches.
 capture_mode_adapter = root / "ui/uistateadapter/capture/src/main/java/com/google/jetpackcamera/ui/uistateadapter/capture/CaptureModeUiStateAdapter.kt"
