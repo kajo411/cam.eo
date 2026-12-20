@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: nexcam-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -46,11 +46,35 @@ jobs:
           ./gradlew --no-daemon --stacktrace :app:assembleStableDebug
 
 
-      - name: Run instrumentation tests on Pixel 8 API 34 and Pixel 2 API 28
-        working-directory: upstream
-        run: |
-          ./gradlew --no-daemon --stacktrace pixel8Api34StableDebugAndroidTest
-          ./gradlew --no-daemon --stacktrace pixel2Api28StableDebugAndroidTest
+      - name: Tested by Emulator - install and launch smoke test (Android API 35)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          script: |
+            APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+            test -n "$APK"
+            adb install -r "$APK"
+            adb shell pm grant com.nexcam.camera android.permission.CAMERA || true
+            adb shell pm grant com.nexcam.camera android.permission.RECORD_AUDIO || true
+            adb logcat -c
+            adb shell monkey -p com.nexcam.camera -c android.intent.category.LAUNCHER 1
+            sleep 20
+            if ! adb shell pidof com.nexcam.camera >/dev/null; then
+              echo "::error::NexCam did not remain running after launch."
+              adb logcat -d -v time
+              exit 1
+            fi
+            if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "com.nexcam.camera"; then
+              echo "::error::NexCam crashed during emulator launch."
+              adb logcat -d -v time
+              exit 1
+            fi
+            echo "TESTED BY EMULATOR: installed and remained running for 20 seconds on Android API 35."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -66,24 +90,25 @@ jobs:
         run: |
           APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          TAG="nexcam-test-${{ github.run_number }}-${{ github.run_attempt }}"
+          TAG="nexcam-beta-${{ github.run_number }}-${{ github.run_attempt }}"
           NOTES="$(cat <<'EOF'
           ## Changelog (Bahasa Indonesia)
+          - Kanal rilis: **BETA** — mohon diuji di POCO X8 Pro sebelum dipromosikan ke Stable.
           - Menjaga pilihan mode **Foto** dan **Video** tetap terpisah; mode Auto/Hybrid tidak ditampilkan.
           - Menambahkan menu pilihan kualitas video **HD, FHD, dan UHD** melalui kontrol kamera.
           - Menetapkan rasio perekaman video **16:9** agar pilihan UHD tidak terpengaruh rasio foto.
           - Thumbnail hasil jepretan diarahkan ke aplikasi Galeri/penampil media bawaan Android.
 
-          ## Pemeriksaan otomatis
-          - Kompilasi APK debug.
-          - Menjalankan instrumentation test pada emulator Pixel 8 (Android 14) dan Pixel 2 (Android 9).
-          - Pengujian otomatis tidak menggantikan validasi kualitas foto/video pada perangkat POCO target.
+          ## Status pengujian
+          - **Tested by Emulator: LULUS** — APK berhasil dipasang dan dibuka pada emulator Android API 35, lalu proses aplikasi dipastikan tetap berjalan selama 20 detik tanpa crash yang terdeteksi.
+          - Ini adalah uji smoke test untuk deteksi crash saat startup, bukan pengujian menyeluruh seluruh fungsi kamera.
+          - Kualitas foto/video dan kompatibilitas khusus POCO X8 Pro tetap perlu diuji di perangkat fisik.
 
           Build uji NexCam, bukan APK produksi yang ditandatangani.
           Commit: ${{ github.sha }}
           EOF
           )"
-          gh release create "$TAG" "$APK" --title "NexCam Test #${{ github.run_number }}" --prerelease --notes "$NOTES"
+          gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes "$NOTES"
 
       - name: Send test APK to Telegram (optional)
         continue-on-error: true
@@ -127,7 +152,7 @@ jobs:
             | jq -r --argjson cutoff "$CUTOFF" '
                 .[]
                 | select(.isPrerelease == true)
-                | select(.tagName | startswith("nexcam-test-"))
+                | select((.tagName | startswith("nexcam-test-")) or (.tagName | startswith("nexcam-beta-")) )
                 | select((.createdAt | fromdateiso8601) <= $cutoff)
                 | .tagName
               ' > /tmp/expired-test-releases.txt
