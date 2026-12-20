@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *' # Bersihkan test release yang berumur lebih dari 24 jam
 
 permissions:
   contents: write
@@ -14,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout NexCam build configuration
@@ -48,7 +51,7 @@ jobs:
           name: NexCam-test-${{ github.run_number }}
           path: upstream/app/build/outputs/apk/stable/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
       - name: Publish test APK to GitHub Release
         env:
@@ -87,3 +90,32 @@ jobs:
           else
             echo "::warning::Telegram upload was not confirmed (HTTP ${HTTP_CODE:-no response}). The APK is still available in the GitHub Release."
           fi
+
+  cleanup-test-releases:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete expired test releases only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CUTOFF="$(date -u -d '24 hours ago' +%s)"
+          gh release list --limit 1000 --json tagName,isPrerelease,createdAt \
+            | jq -r --argjson cutoff "$CUTOFF" '
+                .[]
+                | select(.isPrerelease == true)
+                | select(.tagName | startswith("nexcam-test-"))
+                | select((.createdAt | fromdateiso8601) <= $cutoff)
+                | .tagName
+              ' > /tmp/expired-test-releases.txt
+
+          if [ ! -s /tmp/expired-test-releases.txt ]; then
+            echo "No expired NexCam test releases."
+            exit 0
+          fi
+
+          while IFS= read -r TAG; do
+            [ -n "$TAG" ] || continue
+            echo "Deleting expired test release: $TAG"
+            gh release delete "$TAG" --yes --cleanup-tag
+          done < /tmp/expired-test-releases.txt
