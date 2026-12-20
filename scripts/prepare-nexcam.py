@@ -194,6 +194,13 @@ replace_once(
 capture_scaffold = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/CaptureScaffold.kt"
 replace_once(
     capture_scaffold,
+    """import androidx.compose.foundation.focusGroup""",
+    """import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup""",
+    "video quality clickable import",
+)
+replace_once(
+    capture_scaffold,
     """import androidx.compose.material3.MaterialTheme""",
     """import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
