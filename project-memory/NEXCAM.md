@@ -111,3 +111,10 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 
 
 - Perubahan strategi emulator cloud: aktifkan KVM pada GitHub-hosted Ubuntu dan pertahankan smoke test minimal (install, launch, tunggu 20 detik, cek proses/logcat). Hasil pertama setelah perubahan wajib diverifikasi sebelum dinyatakan lulus.
+
+## Perbaikan UHD setelah uji Beta #115
+- Pengguna melaporkan pilihan UHD masih menghasilkan/menampilkan FHD pada pengujian langsung.
+- Diagnosis kode: sesi kamera menghitung mode stabilisasi dari preferensi AUTO. Pada kombinasi perangkat tertentu, EIS/video stabilization dapat membuat CameraX menurunkan kualitas stream dari UHD ke FHD.
+- Commit `e9b87a5` mengubah resolusi sesi: saat UHD dipilih, mode stabilisasi aktif dipaksa OFF agar UHD diprioritaskan; preferensi stabilisasi pengguna tetap tersimpan dan dipakai lagi saat memilih HD/FHD.
+- Ini adalah mitigasi kompatibilitas, belum bukti bahwa POCO X8 Pro sudah menghasilkan file 3840x2160. Verifikasi wajib: tes build, smoke test emulator, lalu pengguna memeriksa resolusi file hasil rekaman di perangkat.
+
