@@ -254,3 +254,102 @@ elif "LeicamFilterProcessor.createFilteredCopy(" not in preview:
 preview_path.write_text(preview, encoding="utf-8")
 
 print("Installed native 12MP capture and Auto HDR / Off single-frame detail processing.")
+
+
+# --- LEICAM optional AI-light enhancement ----------------------------------
+# This is a local adaptive image-processing pass (not a cloud or generative model).
+# It is opt-in and leaves the original capture untouched.
+_layout = layout_path.read_text(encoding="utf-8")
+if 'android:id="@+id/leicam_ai_toggle"' not in _layout:
+    _ai_view = """    <TextView
+        android:id="@+id/leicam_ai_toggle"
+        android:layout_width="42dp"
+        android:layout_height="30dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="5dp"
+        android:background="@drawable/camera_button_background"
+        android:gravity="center"
+        android:text="AI"
+        android:textColor="#FFF5F5F5"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:contentDescription="Toggle AI light enhancement"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintBottom_toTopOf="@id/camera_mode_holder"
+        app:layout_constraintEnd_toStartOf="@id/leicam_hdr_toggle" />
+
+"""
+    _anchor = '    <TextView\\n        android:id="@+id/leicam_hdr_toggle"'
+    if _anchor not in _layout:
+        raise SystemExit("AI Enhance: HDR toggle layout anchor not found.")
+    _layout = _layout.replace(_anchor, _ai_view + _anchor, 1)
+    layout_path.write_text(_layout, encoding="utf-8")
+
+_main = main_path.read_text(encoding="utf-8")
+if "private fun setupLeicamAiToggle()" not in _main:
+    _hook = "        setupLeicamHdrToggle()\\n"
+    if _hook not in _main:
+        raise SystemExit("AI Enhance: HDR initialization hook not found.")
+    _main = _main.replace(_hook, _hook + "        setupLeicamAiToggle()\\n", 1)
+    _method = r'''
+    private fun setupLeicamAiToggle() {
+        val preferences = getSharedPreferences("leicam_camera", MODE_PRIVATE)
+        fun refresh() {
+            val enabled = preferences.getBoolean("ai_enhance", false)
+            binding.leicamAiToggle.text = if (enabled) "AI ON" else "AI"
+            binding.leicamAiToggle.setTextColor(
+                if (enabled) 0xFFFF5252.toInt() else 0xFFF5F5F5.toInt()
+            )
+            binding.leicamAiToggle.contentDescription =
+                if (enabled) "AI light enhancement enabled" else "Enable AI light enhancement"
+        }
+        refresh()
+        binding.leicamAiToggle.setOnClickListener {
+            preferences.edit()
+                .putBoolean("ai_enhance", !preferences.getBoolean("ai_enhance", false))
+                .apply()
+            refresh()
+        }
+    }
+
+'''
+    _anchor = "    private fun animateCameraToggle() {"
+    if _anchor not in _main:
+        raise SystemExit("AI Enhance: MainActivity method insertion anchor not found.")
+    _main = _main.replace(_anchor, _method + _anchor, 1)
+    main_path.write_text(_main, encoding="utf-8")
+
+_preview = preview_path.read_text(encoding="utf-8")
+_old = 'val selectedFilter = preferences.getString("filter", "original") ?: "original"'
+_new = 'val selectedFilter = if (preferences.getBoolean("ai_enhance", false)) "ai_light" else (preferences.getString("filter", "original") ?: "original")'
+if _old in _preview:
+    _preview = _preview.replace(_old, _new, 1)
+elif _new not in _preview:
+    raise SystemExit("AI Enhance: capture preference anchor not found.")
+preview_path.write_text(_preview, encoding="utf-8")
+
+_processor = processor_path.read_text(encoding="utf-8")
+_ai_call = '            if (preset == "ai_light") applySingleFrameAutoHdr(graded!!)'
+if _ai_call not in _processor:
+    _marker = '            // Sensor ISP handles capture denoising; avoid destructive single-frame smoothing.'
+    if _marker not in _processor:
+        raise SystemExit("AI Enhance: processor insertion anchor not found.")
+    _processor = _processor.replace(_marker, _ai_call + "\\n", 1)
+
+_old_name = 'put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")'
+_new_name = 'put(MediaStore.Images.Media.DISPLAY_NAME, if (preset == "ai_light") "leicam_" + System.currentTimeMillis() + "_AI.jpg" else "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")'
+if _old_name in _processor:
+    _processor = _processor.replace(_old_name, _new_name, 1)
+elif _new_name not in _processor:
+    raise SystemExit("AI Enhance: output filename anchor not found.")
+
+_desc = 'put(MediaStore.Images.Media.DESCRIPTION, if (preset == "ai_light") "LEICAM AI Enhanced: Yes (light on-device processing)" else "LEICAM filter: " + preset)'
+if _desc not in _processor:
+    _meta_anchor = '                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")'
+    if _meta_anchor not in _processor:
+        raise SystemExit("AI Enhance: MediaStore metadata anchor not found.")
+    _processor = _processor.replace(_meta_anchor, _meta_anchor + "\\n                " + _desc, 1)
+processor_path.write_text(_processor, encoding="utf-8")
+
+print("LEICAM optional AI-light enhancement enabled; original capture remains unchanged.")
