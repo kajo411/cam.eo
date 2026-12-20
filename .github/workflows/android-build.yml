@@ -57,10 +57,7 @@ jobs:
           APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
           TAG="nexcam-test-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create "$TAG" "$APK" \\
-            --title "NexCam Test #${{ github.run_number }}" \\
-            --prerelease \\
-            --notes "Automated NexCam debug test build.\\n\\nSource base: Google Jetpack Camera App.\\nCommit: ${{ github.sha }}.\\nThis is a testing build, not a production-signed release."
+          gh release create "$TAG" "$APK" --title "NexCam Test #${{ github.run_number }}" --prerelease --notes "Automated NexCam debug test build. Source base: Google Jetpack Camera App. Commit: ${{ github.sha }}. Testing build, not production-signed."
 
       - name: Send test APK to Telegram (optional)
         continue-on-error: true
