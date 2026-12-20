@@ -364,8 +364,16 @@ _safe_ai = r'''    private fun applySingleFrameAutoHdr(bitmap: Bitmap) {
         val height = bitmap.height
         if (width < 3 || height < 3) return
 
-        fun luminance(c: Int): Int =
+        // Source-informed edge-aware denoising: spatial + luminance range weights.
+        // This is deterministic local processing, not a neural-network model.
+        fun yOf(c: Int): Int =
             (((c ushr 16 and 255) * 77 + (c ushr 8 and 255) * 150 + (c and 255) * 29) shr 8)
+
+        fun cbOf(c: Int, y: Int): Int =
+            (128 + ((((c and 255) - y) * 144) shr 8)).coerceIn(0, 255)
+
+        fun crOf(c: Int, y: Int): Int =
+            (128 + (((((c ushr 16) and 255) - y) * 183) shr 8)).coerceIn(0, 255)
 
         var top = IntArray(width)
         var middle = IntArray(width)
@@ -373,16 +381,17 @@ _safe_ai = r'''    private fun applySingleFrameAutoHdr(bitmap: Bitmap) {
         val output = IntArray(width)
         bitmap.getPixels(top, 0, width, 0, 0, width, 1)
         bitmap.getPixels(middle, 0, width, 0, 1, width, 1)
+
         for (row in 2 until height) {
             bitmap.getPixels(bottom, 0, width, 0, row, width, 1)
             for (col in 1 until width - 1) {
                 val center = middle[col]
-                val centerY = luminance(center)
-                var sumR = 0
-                var sumG = 0
-                var sumB = 0
-                var count = 0
-                var sumY = 0
+                val centerY = yOf(center)
+                var weightSum = 0
+                var ySum = 0
+                var cbSum = 0
+                var crSum = 0
+
                 for (dy in -1..1) {
                     val line = when (dy) {
                         -1 -> top
@@ -390,28 +399,51 @@ _safe_ai = r'''    private fun applySingleFrameAutoHdr(bitmap: Bitmap) {
                         else -> bottom
                     }
                     for (dx in -1..1) {
-                        val p = line[col + dx]
-                        val py = luminance(p)
-                        sumY += py
-                        if (kotlin.math.abs(py - centerY) <= 20) {
-                            sumR += (p ushr 16) and 255
-                            sumG += (p ushr 8) and 255
-                            sumB += p and 255
-                            count++
+                        val sample = line[col + dx]
+                        val sampleY = yOf(sample)
+                        val difference = kotlin.math.abs(sampleY - centerY)
+                        val rangeWeight = when {
+                            difference <= 5 -> 256
+                            difference <= 11 -> 176
+                            difference <= 20 -> 88
+                            difference <= 34 -> 28
+                            else -> 4
                         }
+                        val spatialWeight = if (dx == 0 && dy == 0) 4
+                            else if (dx == 0 || dy == 0) 2 else 1
+                        val weight = rangeWeight * spatialWeight
+                        weightSum += weight
+                        ySum += sampleY * weight
+                        cbSum += cbOf(sample, sampleY) * weight
+                        crSum += crOf(sample, sampleY) * weight
                     }
                 }
-                val r = (center ushr 16) and 255
-                val g = (center ushr 8) and 255
-                val b = center and 255
-                val nr = if (count > 1) (r * 82 + (sumR / count) * 18) / 100 else r
-                val ng = if (count > 1) (g * 82 + (sumG / count) * 18) / 100 else g
-                val nb = if (count > 1) (b * 82 + (sumB / count) * 18) / 100 else b
-                val detail = ((centerY - sumY / 9) * 0.22f).toInt().coerceIn(-10, 10)
+
+                val averageY = ySum / weightSum.coerceAtLeast(1)
+                val averageCb = cbSum / weightSum.coerceAtLeast(1)
+                val averageCr = crSum / weightSum.coerceAtLeast(1)
+
+                // Stronger chroma cleanup in dark regions; restrained luma blending
+                // protects fine texture, hair, foliage and lettering.
+                val chromaMix = if (centerY < 72) 0.52f else if (centerY < 150) 0.40f else 0.28f
+                val lumaMix = if (centerY < 72) 0.24f else 0.13f
+                val cleanY = (centerY * (1f - lumaMix) + averageY * lumaMix).toInt()
+                val cleanCb = (cbOf(center, centerY) * (1f - chromaMix) + averageCb * chromaMix).toInt()
+                val cleanCr = (crOf(center, centerY) * (1f - chromaMix) + averageCr * chromaMix).toInt()
+
+                // Thresholded micro-detail recovery, avoiding amplification of tiny noise.
+                val detail = if (kotlin.math.abs(centerY - averageY) >= 3) {
+                    ((centerY - averageY) * 0.20f).toInt().coerceIn(-7, 7)
+                } else 0
+                val finalY = (cleanY + detail).coerceIn(0, 255)
+                val cb = cleanCb - 128
+                val cr = cleanCr - 128
+                val red = (finalY + ((cr * 359) shr 8)).coerceIn(0, 255)
+                val green = (finalY - ((cb * 88 + cr * 183) shr 8)).coerceIn(0, 255)
+                val blue = (finalY + ((cb * 454) shr 8)).coerceIn(0, 255)
+
                 output[col] = (center and -0x1000000) or
-                    ((nr + detail).coerceIn(0, 255) shl 16) or
-                    ((ng + detail).coerceIn(0, 255) shl 8) or
-                    (nb + detail).coerceIn(0, 255)
+                    (red shl 16) or (green shl 8) or blue
             }
             output[0] = middle[0]
             output[width - 1] = middle[width - 1]
