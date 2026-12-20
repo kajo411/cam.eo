@@ -395,6 +395,47 @@ replace_once(
     "NoOpQuickSettingsController video quality implementation",
 )
 
+
+# Add a device-level regression test for NexCam's in-camera video-quality popup.
+capture_mode_test = root / "app/src/androidTest/java/com/google/jetpackcamera/CaptureModeSettingsTest.kt"
+replace_once(
+    capture_mode_test,
+    """import androidx.compose.ui.test.onNodeWithTag""",
+    """import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText""",
+    "video quality popup test text matcher import",
+)
+replace_once(
+    capture_mode_test,
+    """import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_CAPTURE_MODE""",
+    """import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_CAPTURE_MODE
+import com.google.jetpackcamera.ui.components.capture.VIDEO_QUALITY_TAG""",
+    "video quality popup test tag import",
+)
+replace_once(
+    capture_mode_test,
+    """    @Test
+    fun concurrent_switchingToImageOnly_exitsDualMode() {""",
+    """    @Test
+    fun video_quality_indicator_opens_menu_and_selects_fhd() = runMainActivityScenarioTest {
+        composeTestRule.waitForCaptureButton()
+        composeTestRule.setCaptureMode(CaptureMode.VIDEO_ONLY)
+        composeTestRule.waitForNodeWithTag(VIDEO_QUALITY_TAG, DEFAULT_TIMEOUT_MILLIS)
+
+        composeTestRule.onNodeWithTag(VIDEO_QUALITY_TAG).performClick()
+        composeTestRule.onNodeWithText("HD 720p").assertExists()
+        composeTestRule.onNodeWithText("FHD 1080p").assertExists()
+        composeTestRule.onNodeWithText("UHD 4K").assertExists()
+
+        composeTestRule.onNodeWithText("FHD 1080p").performClick()
+        composeTestRule.onNodeWithText("HD 720p").assertDoesNotExist()
+    }
+
+    @Test
+    fun concurrent_switchingToImageOnly_exitsDualMode() {""",
+    "video quality popup interaction regression test",
+)
+
 # The upstream toggle intentionally hides itself while the legacy STANDARD mode is selected.
 # Keep the two explicit choices visible and display legacy STANDARD as Photo until the user switches.
 capture_mode_adapter = root / "ui/uistateadapter/capture/src/main/java/com/google/jetpackcamera/ui/uistateadapter/capture/CaptureModeUiStateAdapter.kt"
