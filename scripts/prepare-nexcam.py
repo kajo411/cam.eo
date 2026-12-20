@@ -235,6 +235,21 @@ replace_once(
     "make video quality indicator interactive",
 )
 
+# Keep still photos at the user's 4:3 preference, but configure the video
+# recorder as 16:9. CameraX UHD video streams are 16:9; carrying the photo
+# 4:3 crop into Recorder can make QualitySelector silently fall back to FHD.
+camera_session = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/CameraSession.kt"
+replace_once(
+    camera_session,
+    """    val recorder = Recorder.Builder()
+        .setAspectRatio(
+            getAspectRatioForUseCase(sensorLandscapeRatio, aspectRatio)
+        )""",
+    """    val recorder = Recorder.Builder()
+        .setAspectRatio(androidx.camera.core.AspectRatio.RATIO_16_9)""",
+    "use 16:9 video recording aspect ratio so UHD can be selected",
+)
+
 # Use an original, Google Camera-inspired multicolor NexCam launcher mark.
 manifest = root / "app/src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text()
