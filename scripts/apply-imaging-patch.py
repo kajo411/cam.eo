@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add LEICAM post-capture 50MP upscaling and single-frame Auto HDR controls."""
+"""Add LEICAM native-resolution capture and single-frame detail processing."""
 from pathlib import Path
 import re
 import sys
@@ -13,8 +13,7 @@ preview_path = base / "kotlin/org/fossify/camera/implementations/CameraXPreview.
 processor_path = base / "kotlin/org/fossify/camera/helpers/LeicamFilterProcessor.kt"
 layout_path = base / "res/layout/activity_main.xml"
 
-# Always offer a 50MP 4:3 choice. If no native 40MP+ mode exists, CameraX
-# falls back to the closest supported capture size and LEICAM upscales the JPEG.
+# Expose only the genuine 12MP 4:3 mode; never synthesize a 50MP output.
 iqm = iqm_path.read_text(encoding="utf-8")
 if "MySize(8160, 6120)" not in iqm:
     iqm = iqm.replace(
@@ -24,14 +23,8 @@ if "MySize(8160, 6120)" not in iqm:
     )
     iqm_path.write_text(iqm, encoding="utf-8")
 
-# Mark the selected resolution before the preview rebuilds its capture use case.
+# Keep the native resolution selector unchanged; only its genuine 12MP option is exposed.
 main = main_path.read_text(encoding="utf-8")
-old_select = "            onSelect.invoke(index, selectedResolution.buttonViewId != clickedViewId)"
-new_select = """            onSelect.invoke(index, selectedResolution.buttonViewId != clickedViewId)"""
-if "putBoolean(\"upscale_50mp\"" not in main:
-    if old_select not in main:
-        raise SystemExit("Could not locate resolution selection callback for 50MP mode.")
-    main = main.replace(old_select, new_select, 1)
 
 # Add a compact HDR mode selector beside Filter, with persisted Auto HDR / Off state.
 if 'android:id="@+id/leicam_hdr_toggle"' not in layout_path.read_text(encoding="utf-8"):
@@ -94,8 +87,7 @@ if "private fun setupLeicamHdrToggle()" not in main:
 
 main_path.write_text(main, encoding="utf-8")
 
-# Extend the existing safe JPEG-copy pipeline. HDR is a restrained single-frame
-# tone-map; 50MP output is 8160x6120 and only used when no native 50MP JPEG exists.
+# Extend the safe JPEG-copy pipeline with optional single-frame detail processing.
 processor = processor_path.read_text(encoding="utf-8")
 processor = processor.replace(
     "fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String): Uri? {",
@@ -192,10 +184,10 @@ new_callback = """                                    val preferences = activity
                                         val filteredUri = LeicamFilterProcessor.createFilteredCopy(
                                             contentResolver, savedUri, selectedFilter, autoHdr
                                         )"""
-if "target50mp = preferences.getBoolean" not in preview:
-    if old_callback not in preview:
-        raise SystemExit("Could not find existing post-capture filter callback to extend.")
+if old_callback in preview:
     preview = preview.replace(old_callback, new_callback, 1)
+elif "LeicamFilterProcessor.createFilteredCopy(" not in preview:
+    raise SystemExit("Could not find post-capture filter callback.")
 preview_path.write_text(preview, encoding="utf-8")
 
-print("Installed 50MP upscaled output fallback and Auto HDR / Off single-frame processing.")
+print("Installed native 12MP capture and Auto HDR / Off single-frame detail processing.")
