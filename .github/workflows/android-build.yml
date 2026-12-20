@@ -61,3 +61,21 @@ jobs:
             --title "NexCam Test #${{ github.run_number }}" \
             --prerelease \
             --notes "Automated NexCam debug test build.\n\nSource base: Google Jetpack Camera App.\nCommit: ${{ github.sha }}.\nThis is a testing build, not a production-signed release."
+
+      - name: Send test APK to Telegram
+        if: ${{ success() }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets belum diatur; pengiriman dilewati."
+            exit 0
+          fi
+          APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          curl --fail --silent --show-error \
+            -F "chat_id=$TELEGRAM_CHAT_ID" \
+            -F "document=@$APK" \
+            -F "caption=NexCam Test #${{ github.run_number }} berhasil dibuild. Commit: ${{ github.sha }}" \
+            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendDocument"
