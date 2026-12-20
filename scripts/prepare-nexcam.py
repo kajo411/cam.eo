@@ -4,6 +4,16 @@ from pathlib import Path
 import re
 import sys
 
+def replace_once(path: Path, old: str, new: str, description: str) -> None:
+    source = path.read_text()
+    occurrences = source.count(old)
+    if occurrences != 1:
+        raise SystemExit(
+            f"Could not safely apply {description}: expected one match in {path}, found {occurrences}"
+        )
+    path.write_text(source.replace(old, new, 1))
+
+
 root = Path(sys.argv[1]).resolve()
 gradle = root / "app/build.gradle.kts"
 settings = root / "settings.gradle.kts"
@@ -45,16 +55,6 @@ settings_model = root / "core/settings/src/main/java/com/google/jetpackcamera/se
 replace_once(settings_model, "val captureMode: CaptureMode = CaptureMode.STANDARD,", "val captureMode: CaptureMode = CaptureMode.IMAGE_ONLY,", "default Photo-only capture mode")
 replace_once(settings_model, "val aspectRatio: AspectRatio = AspectRatio.NINE_SIXTEEN,", "val aspectRatio: AspectRatio = AspectRatio.THREE_FOUR,", "default 4:3 aspect ratio")
 replace_once(settings_model, "val defaultCaptureSubModeSelections: Map<CaptureMode, CaptureSubModeId> = emptyMap()", "val defaultCaptureSubModeSelections: Map<CaptureMode, CaptureSubModeId> = mapOf(\n        CaptureMode.IMAGE_ONLY to CaptureSubModeId.DEFAULT\n    )", "disable Auto capture sub-mode by default")
-
-def replace_once(path: Path, old: str, new: str, description: str) -> None:
-    source = path.read_text()
-    occurrences = source.count(old)
-    if occurrences != 1:
-        raise SystemExit(
-            f"Could not safely apply {description}: expected one match in {path}, found {occurrences}"
-        )
-    path.write_text(source.replace(old, new, 1))
-
 
 # Route the camera thumbnail to Android's default image/video viewer (normally
 # Gallery on Xiaomi/POCO). Captures already use the public DCIM/Camera MediaStore
