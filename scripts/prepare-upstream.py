@@ -303,11 +303,11 @@ if "private fun setupLeicamFilters()" not in activity:
     photo_anchor = "        setupPreviewImage(true)\n        selectPhotoTab()\n"
     if photo_anchor not in activity:
         raise SystemExit("MainActivity photo mode anchor not found")
-    activity = activity.replace(photo_anchor, photo_anchor + "        binding.filterStrip.beVisible()\n", 1)
+    activity = activity.replace(photo_anchor, photo_anchor + "        binding.filterStrip.beGone()\n        binding.leicamFilterToggle.beVisibleIf(isInPhotoMode())\n", 1)
     video_anchor = "        setupPreviewImage(false)\n        selectVideoTab()\n"
     if video_anchor not in activity:
         raise SystemExit("MainActivity video mode anchor not found")
-    activity = activity.replace(video_anchor, video_anchor + "        binding.filterStrip.beGone()\n", 1)
+    activity = activity.replace(video_anchor, video_anchor + "        binding.filterStrip.beGone()\n        binding.leicamFilterToggle.beGone()\n", 1)
 
     method_anchor = "    private fun animateCameraToggle() {"
     method = r'''    private fun setupLeicamFilters() {
@@ -581,10 +581,10 @@ if "var enableOis" not in config:
     config = config.replace(
         "    var maxBrightness: Boolean\n",
         "    var enableOis: Boolean\n"
-        "        get() = prefs.getBoolean(\"enable_ois\", false)\n"
+        "        get() = prefs.getBoolean(\"enable_ois\", true)\n"
         "        set(value) = prefs.edit().putBoolean(\"enable_ois\", value).apply()\n\n"
         "    var enableEis: Boolean\n"
-        "        get() = prefs.getBoolean(\"enable_eis\", false)\n"
+        "        get() = prefs.getBoolean(\"enable_eis\", true)\n"
         "        set(value) = prefs.edit().putBoolean(\"enable_eis\", value).apply()\n\n"
         "    var maxBrightness: Boolean\n",
         1
