@@ -208,8 +208,11 @@ if "private void setupLeicamUi()" not in activity:
 
 # Re-apply after Open Camera recalculates its own control placement on resume.
 resume_marker = "mainUI.layoutUI();"
-if "applyLeicamLegacyControlVisibility();" not in activity:
-    activity = activity.replace(resume_marker, resume_marker + "\n        applyLeicamLegacyControlVisibility();", 1)
+resume_patch = resume_marker + "\n        applyLeicamLegacyControlVisibility();"
+if resume_patch not in activity:
+    if resume_marker not in activity:
+        raise SystemExit("MainUI resume layout point was not found.")
+    activity = activity.replace(resume_marker, resume_patch, 1)
 
 activity_file.write_text(activity, encoding="utf-8")
 print("LEICAM branding and Leica-inspired camera UI overlay applied.")
