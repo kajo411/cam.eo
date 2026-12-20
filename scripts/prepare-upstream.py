@@ -1205,7 +1205,7 @@ _layout_path.write_text(_layout_source, encoding="utf-8")
 print("LEICAM final selector: 4:3 only, real supported 12MP/50MP modes, raised zoom controls, red Filter label.")
 
 
-// --- LEICAM compact top-options menu ---------------------------------------
+# --- LEICAM compact top-options menu ---------------------------------------
 # Collapse flash/timer/top controls into a single ☉ button beside Video/Photo.
 _layout_path = root / "app/src/main/res/layout/activity_main.xml"
 _layout_source = _layout_path.read_text(encoding="utf-8")
