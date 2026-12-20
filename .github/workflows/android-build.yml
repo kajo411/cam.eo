@@ -46,35 +46,11 @@ jobs:
           ./gradlew --no-daemon --stacktrace :app:assembleStableDebug
 
 
-      - name: Emulator smoke test (install and launch)
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -camera-back emulated -camera-front emulated
-          disable-animations: true
-          script: |
-            APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
-            test -n "$APK"
-            adb install -r "$APK"
-            adb shell pm grant com.nexcam.camera android.permission.CAMERA || true
-            adb shell pm grant com.nexcam.camera android.permission.RECORD_AUDIO || true
-            adb logcat -c
-            adb shell monkey -p com.nexcam.camera -c android.intent.category.LAUNCHER 1
-            sleep 20
-            if ! adb shell pidof com.nexcam.camera >/dev/null; then
-              echo "::error::NexCam did not remain running after launch."
-              adb logcat -d -v time
-              exit 1
-            fi
-            if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "com.nexcam.camera"; then
-              echo "::error::NexCam crashed during emulator launch."
-              adb logcat -d -v time
-              exit 1
-            fi
-            echo "NexCam installed and remained running on Android API 35 emulator."
+      - name: Run instrumentation tests on Pixel 8 API 34 and Pixel 2 API 28
+        working-directory: upstream
+        run: |
+          ./gradlew --no-daemon --stacktrace pixel8Api34StableDebugAndroidTest
+          ./gradlew --no-daemon --stacktrace pixel2Api28StableDebugAndroidTest
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -100,8 +76,8 @@ jobs:
 
           ## Pemeriksaan otomatis
           - Kompilasi APK debug.
-          - Instalasi dan uji peluncuran awal pada emulator Android API 35.
-          - Uji emulator ini adalah smoke test; fungsi kamera dan kualitas hasil tetap perlu validasi di perangkat fisik.
+          - Menjalankan instrumentation test pada emulator Pixel 8 (Android 14) dan Pixel 2 (Android 9).
+          - Pengujian otomatis tidak menggantikan validasi kualitas foto/video pada perangkat POCO target.
 
           Build uji NexCam, bukan APK produksi yang ditandatangani.
           Commit: ${{ github.sha }}
