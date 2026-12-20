@@ -926,3 +926,150 @@ if "private fun setupLeicamZoomControls()" not in activity:
     main_activity.write_text(activity, encoding="utf-8")
 
 print("LEICAM zoom presets: 1x default, 2x, 5x with eased 360ms CameraX zoom transitions.")
+
+
+# --- LEICAM fixed photo aspect ratio preference and lower-right filter icon ---
+# The aspect ratio is a persistent setting. Resolution lists are filtered to
+# the requested ratio, with a safe fallback if a camera exposes no matching size.
+config = config_file.read_text(encoding="utf-8")
+if "var leicamPhotoAspectRatio" not in config:
+    anchor = "    var enableOis: Boolean\\n"
+    block = (
+        "    var leicamPhotoAspectRatio: String\\n"
+        "        get() = prefs.getString(\\"leicam_photo_aspect_ratio\\", \\"4:3\\") ?: \\"4:3\\"\\n"
+        "        set(value) = prefs.edit().putString(\\"leicam_photo_aspect_ratio\\", value).apply()\\n\\n"
+    )
+    if anchor not in config:
+        raise SystemExit("Config OIS insertion anchor not found for photo aspect ratio.")
+    config = config.replace(anchor, block + anchor, 1)
+    config_file.write_text(config, encoding="utf-8")
+
+# Add a persistent ratio selector in Settings.
+settings_xml = root / "app" / "src" / "main" / "res" / "layout" / "activity_settings.xml"
+sx = settings_xml.read_text(encoding="utf-8")
+if "settings_leicam_photo_aspect_ratio_holder" not in sx:
+    anchor = '''                <RelativeLayout
+                    android:id="@+id/settings_ois_holder"'''
+    block = '''                <RelativeLayout
+                    android:id="@+id/settings_leicam_photo_aspect_ratio_holder"
+                    style="@style/SettingsHolderTextViewStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/settings_leicam_photo_aspect_ratio_label"
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/leicam_photo_aspect_ratio" />
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/settings_leicam_photo_aspect_ratio"
+                        style="@style/SettingsTextValueStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@id/settings_leicam_photo_aspect_ratio_label"
+                        tools:text="4:3" />
+                </RelativeLayout>
+
+'''
+    if anchor not in sx:
+        raise SystemExit("Settings OIS XML anchor not found for aspect ratio selector.")
+    sx = sx.replace(anchor, block + anchor, 1)
+    settings_xml.write_text(sx, encoding="utf-8")
+
+strings = strings_file.read_text(encoding="utf-8")
+if 'name="leicam_photo_aspect_ratio"' not in strings:
+    strings = strings.replace(
+        "</resources>",
+        '    <string name="leicam_photo_aspect_ratio">Photo aspect ratio</string>\\n'
+        "</resources>",
+        1
+    )
+    strings_file.write_text(strings, encoding="utf-8")
+
+settings = settings_activity.read_text(encoding="utf-8")
+if "private fun setupLeicamPhotoAspectRatio()" not in settings:
+    settings = settings.replace(
+        "        setupLeicamStabilization()\\n",
+        "        setupLeicamStabilization()\\n        setupLeicamPhotoAspectRatio()\\n",
+        1
+    )
+    method = r'''
+    private fun setupLeicamPhotoAspectRatio() = binding.apply {
+        fun refreshAspectRatio() {
+            settingsLeicamPhotoAspectRatio.text = config.leicamPhotoAspectRatio
+        }
+        refreshAspectRatio()
+        settingsLeicamPhotoAspectRatioHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(0, "4:3"),
+                RadioItem(1, "16:9")
+            )
+            val selected = if (config.leicamPhotoAspectRatio == "16:9") 1 else 0
+            RadioGroupDialog(this@SettingsActivity, items, selected) { choice ->
+                config.leicamPhotoAspectRatio = if (choice as Int == 1) "16:9" else "4:3"
+                // Reset both lens indices so the next capture selects the best
+                // available resolution in the newly chosen ratio.
+                config.backPhotoResIndex = 0
+                config.frontPhotoResIndex = 0
+                refreshAspectRatio()
+            }
+        }
+    }
+
+'''
+    anchor = "    private fun setupLeicamStabilization()"
+    if anchor not in settings:
+        raise SystemExit("Settings stabilization method anchor not found for ratio selector.")
+    settings = settings.replace(anchor, method + anchor, 1)
+    settings_activity.write_text(settings, encoding="utf-8")
+
+# Restrict photo resolutions to the selected persistent ratio, but never return
+# an empty list when a particular camera does not expose that ratio.
+iqm = image_quality_manager.read_text(encoding="utf-8")
+if "val requestedRatio = activity.config.leicamPhotoAspectRatio" not in iqm:
+    old = '''        return listOf(fullScreenSize) + imageQualities.filter { it.camSelector == cameraSelector }
+            .flatMap { it.qualities }
+            .sortedByDescending { it.pixels }
+            .distinctBy { it.getAspectRatio(activity) }
+            .sortedByDescending {
+                it.getAspectRatio(activity).split(":").firstOrNull()?.toIntOrNull()
+            }
+            .filter { it.isSupported(fullScreenSize.isSixteenToNine()) }'''
+    new = '''        val allResolutions = listOf(fullScreenSize) + imageQualities.filter { it.camSelector == cameraSelector }
+            .flatMap { it.qualities }
+            .sortedByDescending { it.pixels }
+            .distinctBy { it.getAspectRatio(activity) }
+            .sortedByDescending {
+                it.getAspectRatio(activity).split(":").firstOrNull()?.toIntOrNull()
+            }
+            .filter { it.isSupported(fullScreenSize.isSixteenToNine()) }
+        val requestedRatio = activity.config.leicamPhotoAspectRatio
+        val ratioParts = requestedRatio.split(":")
+        val targetRatio = if (ratioParts.size == 2) {
+            ratioParts[0].toFloatOrNull()?.div(ratioParts[1].toFloatOrNull() ?: 1f)
+        } else null
+        val matching = if (targetRatio != null) {
+            allResolutions.filter {
+                kotlin.math.abs(it.width.toFloat() / it.height.toFloat() - targetRatio) < 0.015f
+            }
+        } else emptyList()
+        return matching.ifEmpty { allResolutions }'''
+    if old not in iqm:
+        raise SystemExit("ImageQualityManager supported-resolution block not found for ratio filter.")
+    iqm = iqm.replace(old, new, 1)
+    image_quality_manager.write_text(iqm, encoding="utf-8")
+
+# Put the filter trigger at the lower-right, immediately above the zoom controls.
+layout = layout_file.read_text(encoding="utf-8")
+layout = layout.replace(
+    '''        app:layout_constraintBottom_toTopOf="@id/camera_mode_holder"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />''',
+    '''        android:layout_marginEnd="18dp"
+        app:layout_constraintBottom_toTopOf="@id/leicam_zoom_controls"
+        app:layout_constraintEnd_toEndOf="parent" />''',
+    1
+)
+layout_file.write_text(layout, encoding="utf-8")
+
+print("LEICAM Settings: persistent 4:3 / 16:9 photo aspect ratio; filter shortcut moved to lower-right.")
