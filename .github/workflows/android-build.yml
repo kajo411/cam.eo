@@ -89,22 +89,32 @@ jobs:
           test -n "$APK"
           TAG="nexcam-beta-${{ github.run_number }}-${{ github.run_attempt }}"
           NOTES="$(cat <<'EOF'
-          ## Changelog (Bahasa Indonesia)
-          - Kanal rilis: **BETA** — mohon diuji di POCO X8 Pro sebelum dipromosikan ke Stable.
-          - Menjaga pilihan mode **Foto** dan **Video** tetap terpisah; mode Auto/Hybrid tidak ditampilkan.
-          - Menambahkan menu pilihan kualitas video **HD, FHD, dan UHD** melalui kontrol kamera.
-          - Menetapkan rasio perekaman video **16:9** agar pilihan UHD tidak terpengaruh rasio foto.
-          - Thumbnail hasil jepretan diarahkan ke aplikasi Galeri/penampil media bawaan Android.
+          ## Changelog — NexCam Beta
 
-          ## Status pengujian
-          - **Tested by Emulator: LULUS** — APK berhasil dipasang dan dibuka pada emulator Android API 35, lalu proses aplikasi dipastikan tetap berjalan selama 20 detik tanpa crash yang terdeteksi.
-          - Ini adalah uji smoke test untuk deteksi crash saat startup, bukan pengujian menyeluruh seluruh fungsi kamera.
-          - Kualitas foto/video dan kompatibilitas khusus POCO X8 Pro tetap perlu diuji di perangkat fisik.
+          ### Build & emulator
+          - [x] APK berhasil dikompilasi (step ini hanya berjalan setelah build sukses).
+          - [x] APK berhasil di-install pada emulator Android API 35.
+          - [x] Aplikasi berhasil dibuka dan proses tetap berjalan selama 20 detik.
+          - [x] Tidak ditemukan crash startup pada pemeriksaan logcat.
+          - **TESTED BY EMULATOR: PASS** — terbatas pada install dan startup smoke test, bukan seluruh fitur kamera.
 
-          Build uji NexCam, bukan APK produksi yang ditandatangani.
+          ### Fitur kamera
+          - [ ] Mode Foto — alur pengambilan foto belum diuji otomatis pada emulator.
+          - [ ] Mode Video — alur perekaman belum diuji otomatis pada emulator.
+          - [ ] Berpindah Foto/Video tanpa crash — belum diuji.
+          - [ ] Popup pilihan resolusi HD / FHD / UHD — belum diuji pada smoke test ini.
+          - [ ] Resolusi file video sesuai pilihan — belum diverifikasi.
+          - [ ] Rasio video 16:9 — belum diverifikasi pada file hasil rekaman.
+          - [ ] Thumbnail membuka Galeri/penampil media bawaan — belum diuji.
+
+          ### Perangkat fisik
+          - [ ] Kompatibilitas kamera, performa, dan stabilitas pada POCO X8 Pro — menunggu pengujian perangkat fisik.
+          - [ ] Persetujuan pengguna untuk promosi ke Stable — menunggu pengujian Beta.
+
+          Catatan: checklist [x] hanya menunjukkan tes yang benar-benar dijalankan pada build ini. Tes fitur yang belum dilakukan tetap [ ] dan tidak boleh dianggap lulus.
+          Kanal: **BETA** — bukan Stable.
           Commit: ${{ github.sha }}
-          EOF
-          )"
+          EOF"
           gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes "$NOTES"
 
       - name: Send test APK to Telegram (optional)
