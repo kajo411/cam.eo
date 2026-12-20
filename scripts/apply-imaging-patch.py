@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add LEICAM native-resolution capture and quality-first CameraX capture tuning."""
+"""Add LEICAM native-resolution capture and single-frame detail processing."""
 from pathlib import Path
 import re
 import sys
@@ -186,7 +186,7 @@ if "import androidx.camera.camera2.interop.Camera2Interop" not in preview:
     preview = preview.replace(import_anchor, import_block + import_anchor, 1)
 old_builder = """    private fun buildImageCapture(resolution: Size, rotation: Int): ImageCapture {
         return Builder()
-            .setCaptureMode(CAPTURE_MODE_MAXIMIZE_QUALITY)
+            .setCaptureMode(getCaptureMode())
             .setFlashMode(flashMode)
             .setJpegQuality(config.photoQuality)
             .setTargetRotation(rotation)
