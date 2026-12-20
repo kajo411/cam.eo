@@ -670,3 +670,169 @@ if "private fun supportsCamera2Mode" not in preview:
     preview_file.write_text(preview, encoding="utf-8")
 
 print("LEICAM enhancements: live viewfinder color grading, first-run 4:3 photo default, OIS/EIS settings with Camera2 capability checks.")
+
+
+# --- LEICAM tactile zoom presets with eased transitions -------------------
+my_preview_zoom = root / "app/src/main/kotlin/org/fossify/camera/interfaces/MyPreview.kt"
+zoom_iface = my_preview_zoom.read_text(encoding="utf-8")
+if "fun setLeicamZoom" not in zoom_iface:
+    zoom_iface = zoom_iface.replace(
+        "    fun isInPhotoMode(): Boolean\n",
+        "    fun isInPhotoMode(): Boolean\n\n    fun setLeicamZoom(ratio: Float)\n",
+        1
+    )
+    my_preview_zoom.write_text(zoom_iface, encoding="utf-8")
+
+preview = preview_file.read_text(encoding="utf-8")
+if "private var leicamZoomAnimator" not in preview:
+    preview = preview.replace(
+        "import android.annotation.SuppressLint\n",
+        "import android.annotation.SuppressLint\n"
+        "import android.animation.ValueAnimator\n"
+        "import android.view.animation.DecelerateInterpolator\n",
+        1
+    )
+    preview = preview.replace(
+        "    private var simpleLocationManager: SimpleLocationManager? = null\n",
+        "    private var simpleLocationManager: SimpleLocationManager? = null\n"
+        "    private var leicamZoomAnimator: ValueAnimator? = null\n",
+        1
+    )
+    anchor = "    override fun isInPhotoMode(): Boolean {"
+    method = r'''
+    override fun setLeicamZoom(ratio: Float) {
+        val activeCamera = camera ?: return
+        val zoomState = activeCamera.cameraInfo.zoomState.value ?: return
+        val target = ratio.coerceIn(zoomState.minZoomRatio, zoomState.maxZoomRatio)
+        val start = zoomState.zoomRatio
+        leicamZoomAnimator?.cancel()
+        if (abs(target - start) < 0.015f) {
+            activeCamera.cameraControl.setZoomRatio(target)
+            return
+        }
+        leicamZoomAnimator = ValueAnimator.ofFloat(start, target).apply {
+            duration = 360L
+            interpolator = DecelerateInterpolator(1.6f)
+            addUpdateListener { animator ->
+                val value = animator.animatedValue as Float
+                camera?.cameraControl?.setZoomRatio(value)
+            }
+            start()
+        }
+    }
+
+'''
+    if anchor not in preview:
+        raise SystemExit("CameraXPreview isInPhotoMode anchor missing for zoom.")
+    preview = preview.replace(anchor, method + anchor, 1)
+
+    # Reset zoom to the 1x default for each newly bound camera/lens.
+    preview = preview.replace(
+        "        setupZoomAndFocus()\n",
+        "        setupZoomAndFocus()\n        setLeicamZoom(1f)\n",
+        1
+    )
+    preview_file.write_text(preview, encoding="utf-8")
+
+layout = layout_file.read_text(encoding="utf-8")
+if 'android:id="@+id/leicam_zoom_controls"' not in layout:
+    zoom_layout = '''    <LinearLayout
+        android:id="@+id/leicam_zoom_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginBottom="6dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        app:layout_constraintBottom_toTopOf="@id/filter_strip"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/leicam_zoom_1x"
+            android:layout_width="48dp"
+            android:layout_height="36dp"
+            android:background="@drawable/camera_button_background"
+            android:gravity="center"
+            android:text="1x"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/leicam_zoom_2x"
+            android:layout_width="48dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/camera_button_background"
+            android:gravity="center"
+            android:text="2x"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/leicam_zoom_5x"
+            android:layout_width="48dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/camera_button_background"
+            android:gravity="center"
+            android:text="5x"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:clickable="true"
+            android:focusable="true" />
+    </LinearLayout>
+
+'''
+    if 'android:id="@+id/filter_strip"' not in layout:
+        raise SystemExit("Filter strip missing; cannot position zoom presets.")
+    layout = layout.replace('    <HorizontalScrollView\n        android:id="@+id/filter_strip"', zoom_layout + '    <HorizontalScrollView\n        android:id="@+id/filter_strip"', 1)
+    layout_file.write_text(layout, encoding="utf-8")
+
+activity = main_activity.read_text(encoding="utf-8")
+if "private fun setupLeicamZoomControls()" not in activity:
+    activity = activity.replace(
+        "        setupLeicamFilters()\n",
+        "        setupLeicamFilters()\n        setupLeicamZoomControls()\n",
+        1
+    )
+    method = r'''
+    private fun setupLeicamZoomControls() = binding.apply {
+        fun selectZoom(ratio: Float) {
+            mPreview?.setLeicamZoom(ratio)
+            val selectedColor = 0xFFF5F5F5.toInt()
+            val normalColor = 0x66000000
+            val selectedText = 0xFF111111.toInt()
+            val normalText = 0xFFFFFFFF.toInt()
+            listOf(
+                leicamZoom1x to 1f,
+                leicamZoom2x to 2f,
+                leicamZoom5x to 5f
+            ).forEach { (view, value) ->
+                val active = value == ratio
+                view.background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 40f
+                    setColor(if (active) selectedColor else normalColor)
+                    setStroke(1, if (active) selectedColor else 0x66FFFFFF)
+                }
+                view.setTextColor(if (active) selectedText else normalText)
+            }
+        }
+        leicamZoom1x.setOnClickListener { selectZoom(1f) }
+        leicamZoom2x.setOnClickListener { selectZoom(2f) }
+        leicamZoom5x.setOnClickListener { selectZoom(5f) }
+        selectZoom(1f)
+    }
+
+'''
+    anchor = "    private fun animateCameraToggle() {"
+    if anchor not in activity:
+        raise SystemExit("MainActivity animateCameraToggle anchor missing for zoom controls.")
+    activity = activity.replace(anchor, method + anchor, 1)
+    main_activity.write_text(activity, encoding="utf-8")
+
+print("LEICAM zoom presets: 1x default, 2x, 5x with eased 360ms CameraX zoom transitions.")
