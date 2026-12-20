@@ -173,12 +173,12 @@ processor_path.write_text(processor, encoding="utf-8")
 preview = preview_path.read_text(encoding="utf-8")
 
 # Configure Camera2 sensor ISP using the best supported NR and edge modes.
-import_anchor = "import androidx.camera.core.Camera\\n"
+import_anchor = "import androidx.camera.core.Camera\n"
 import_block = (
-    "import android.hardware.camera2.CameraCharacteristics\\n"
-    "import android.hardware.camera2.CaptureRequest\\n"
-    "import androidx.camera.camera2.interop.Camera2CameraInfo\\n"
-    "import androidx.camera.camera2.interop.Camera2Interop\\n"
+    "import android.hardware.camera2.CameraCharacteristics\n"
+    "import android.hardware.camera2.CaptureRequest\n"
+    "import androidx.camera.camera2.interop.Camera2CameraInfo\n"
+    "import androidx.camera.camera2.interop.Camera2Interop\n"
 )
 if "import androidx.camera.camera2.interop.Camera2Interop" not in preview:
     if import_anchor not in preview:
@@ -280,7 +280,7 @@ if 'android:id="@+id/leicam_ai_toggle"' not in _layout:
         app:layout_constraintEnd_toStartOf="@id/leicam_hdr_toggle" />
 
 """
-    _anchor = '    <TextView\\n        android:id="@+id/leicam_hdr_toggle"'
+    _anchor = '    <TextView\n        android:id="@+id/leicam_hdr_toggle"'
     if _anchor not in _layout:
         raise SystemExit("AI Enhance: HDR toggle layout anchor not found.")
     _layout = _layout.replace(_anchor, _ai_view + _anchor, 1)
@@ -288,10 +288,10 @@ if 'android:id="@+id/leicam_ai_toggle"' not in _layout:
 
 _main = main_path.read_text(encoding="utf-8")
 if "private fun setupLeicamAiToggle()" not in _main:
-    _hook = "        setupLeicamHdrToggle()\\n"
+    _hook = "        setupLeicamHdrToggle()\n"
     if _hook not in _main:
         raise SystemExit("AI Enhance: HDR initialization hook not found.")
-    _main = _main.replace(_hook, _hook + "        setupLeicamAiToggle()\\n", 1)
+    _main = _main.replace(_hook, _hook + "        setupLeicamAiToggle()\n", 1)
     _method = r'''
     private fun setupLeicamAiToggle() {
         val preferences = getSharedPreferences("leicam_camera", MODE_PRIVATE)
@@ -335,7 +335,7 @@ if _ai_call not in _processor:
     _marker = '            // Sensor ISP handles capture denoising; avoid destructive single-frame smoothing.'
     if _marker not in _processor:
         raise SystemExit("AI Enhance: processor insertion anchor not found.")
-    _processor = _processor.replace(_marker, _ai_call + "\\n", 1)
+    _processor = _processor.replace(_marker, _ai_call + "\n", 1)
 
 _old_name = 'put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")'
 _new_name = 'put(MediaStore.Images.Media.DISPLAY_NAME, if (preset == "ai_light") "leicam_" + System.currentTimeMillis() + "_AI.jpg" else "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")'
@@ -349,7 +349,7 @@ if _desc not in _processor:
     _meta_anchor = '                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")'
     if _meta_anchor not in _processor:
         raise SystemExit("AI Enhance: MediaStore metadata anchor not found.")
-    _processor = _processor.replace(_meta_anchor, _meta_anchor + "\\n                " + _desc, 1)
+    _processor = _processor.replace(_meta_anchor, _meta_anchor + "\n                " + _desc, 1)
 processor_path.write_text(_processor, encoding="utf-8")
 
 print("LEICAM optional AI-light enhancement enabled; original capture remains unchanged.")
