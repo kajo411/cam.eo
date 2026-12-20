@@ -10,9 +10,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: nexcam-build-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   build:
