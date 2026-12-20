@@ -99,7 +99,7 @@ jobs:
           ### Build & emulator
           - [x] APK berhasil dikompilasi (step ini hanya berjalan setelah build sukses).
           - [x] APK berhasil di-install pada emulator Android API 35.
-          - [x] Aplikasi berhasil dibuka dan proses tetap berjalan selama 20 detik.
+          - [x] Aplikasi berhasil dibuka dan proses tetap berjalan selama 5 detik.
           - [x] Tidak ditemukan crash startup pada pemeriksaan logcat.
           - **TESTED BY EMULATOR: PASS** — terbatas pada install dan startup smoke test, bukan seluruh fitur kamera.
 
