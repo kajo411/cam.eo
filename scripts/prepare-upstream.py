@@ -202,11 +202,9 @@ if "private void setupLeicamUi()" not in activity:
                 return false;
             }
             java.lang.reflect.Method setter = controller.getClass().getMethod("setColorEffect", String.class);
-            Object supported = setter.invoke(controller, effect);
-            if (supported == null) {
-                android.widget.Toast.makeText(this, "Preset ini tidak didukung kamera", android.widget.Toast.LENGTH_SHORT).show();
-                return false;
-            }
+            // CameraController.setColorEffect() returns void. A null reflection
+            // result therefore means success, not an unsupported preset.
+            setter.invoke(controller, effect);
             return true;
         } catch (Exception e) {
             android.widget.Toast.makeText(this, "Gagal menerapkan filter", android.widget.Toast.LENGTH_SHORT).show();
