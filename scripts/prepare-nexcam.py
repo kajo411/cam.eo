@@ -190,28 +190,38 @@ replace_once(
 )
 
 
-# Make the video-quality indicator open Settings, where the existing
-# supported-resolution selector (Auto / HD / FHD / UHD) applies changes.
+# Add a real in-camera video quality menu backed by CameraSystem settings.
 capture_scaffold = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/CaptureScaffold.kt"
 replace_once(
     capture_scaffold,
-    """import androidx.compose.foundation.focusGroup""",
-    """import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup""",
-    "video quality indicator click import",
+    """import androidx.compose.material3.MaterialTheme""",
+    """import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text""",
+    "video quality dropdown imports",
 )
 replace_once(
     capture_scaffold,
-    """            orientation = orientation
+    """import com.google.jetpackcamera.model.LensToZoom""",
+    """import com.google.jetpackcamera.model.LensToZoom
+import com.google.jetpackcamera.model.VideoQuality""",
+    "VideoQuality model import",
+)
+replace_once(
+    capture_scaffold,
+    """            modifier = slotModifier,
+            orientation = orientation
         )
     },
     captureButton:""",
-    """            orientation = orientation,
-            onVideoQualityClick = onNavigateToSettings
+    """            modifier = slotModifier,
+            orientation = orientation,
+            quickSettingsController = quickSettingsController
         )
     },
     captureButton:""",
-    "wire video quality indicator to Settings",
+    "wire QuickSettingsController to video quality menu",
 )
 replace_once(
     capture_scaffold,
@@ -224,21 +234,163 @@ replace_once(
         uiState: () -> CaptureUiState.Ready,
         modifier: Modifier = Modifier,
         orientation: Orientation = Orientation.Horizontal,
-        onVideoQualityClick: () -> Unit = {}
+        quickSettingsController: QuickSettingsController? = null
     ) {""",
-    "TopBar video quality click callback",
+    "TopBar QuickSettingsController parameter",
 )
 replace_once(
     capture_scaffold,
-    """                modifier = Modifier.testTag(VIDEO_QUALITY_TAG)
+    """        val captureSubModeIndicatorState =
+            remember { derivedStateOf { currentUiState().captureSubModeIndicatorUiState } }
+
+        IndicatorPill(""",
+    """        val captureSubModeIndicatorState =
+            remember { derivedStateOf { currentUiState().captureSubModeIndicatorUiState } }
+        var isVideoQualityMenuExpanded by remember { mutableStateOf(false) }
+
+        IndicatorPill(""",
+    "video quality dropdown state",
+)
+replace_once(
+    capture_scaffold,
+    """            VideoQualityIcon(
+                videoQuality = videoQualityState.value,
+                modifier = Modifier.testTag(VIDEO_QUALITY_TAG)
             )
             StabilizationIcon""",
-    """                modifier = Modifier
-                    .clickable(onClick = onVideoQualityClick)
-                    .testTag(VIDEO_QUALITY_TAG)
-            )
+    """            androidx.compose.foundation.layout.Box {
+                VideoQualityIcon(
+                    videoQuality = videoQualityState.value,
+                    modifier = Modifier
+                        .clickable { isVideoQualityMenuExpanded = true }
+                        .testTag(VIDEO_QUALITY_TAG)
+                )
+                DropdownMenu(
+                    expanded = isVideoQualityMenuExpanded,
+                    onDismissRequest = { isVideoQualityMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("HD 720p") },
+                        onClick = {
+                            quickSettingsController?.setVideoQuality(VideoQuality.HD)
+                            isVideoQualityMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("FHD 1080p") },
+                        onClick = {
+                            quickSettingsController?.setVideoQuality(VideoQuality.FHD)
+                            isVideoQualityMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("UHD 4K") },
+                        onClick = {
+                            quickSettingsController?.setVideoQuality(VideoQuality.UHD)
+                            isVideoQualityMenuExpanded = false
+                        }
+                    )
+                }
+            }
             StabilizationIcon""",
-    "make video quality indicator interactive",
+    "video quality popup applies selected CameraX quality",
+)
+
+# Route video-quality selection through the existing CameraSystem settings pipeline.
+quick_settings_api = root / "ui/controller/src/main/java/com/google/jetpackcamera/ui/controller/quicksettings/QuickSettingsController.kt"
+replace_once(
+    quick_settings_api,
+    """import com.google.jetpackcamera.model.LensFacing""",
+    """import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality""",
+    "QuickSettingsController VideoQuality import",
+)
+replace_once(
+    quick_settings_api,
+    """    fun setImageFormat(imageOutputFormat: ImageOutputFormat)
+
+    /**""",
+    """    fun setImageFormat(imageOutputFormat: ImageOutputFormat)
+
+    /** Sets the video recording quality. */
+    fun setVideoQuality(videoQuality: VideoQuality)
+
+    /**""",
+    "QuickSettingsController video quality API",
+)
+quick_settings_impl = root / "ui/controller/impl/src/main/java/com/google/jetpackcamera/ui/controller/impl/QuickSettingsControllerImpl.kt"
+replace_once(
+    quick_settings_impl,
+    """    override fun setCaptureMode(captureMode: CaptureMode) {""",
+    """    override fun setVideoQuality(videoQuality: VideoQuality) {
+        scope.launch {
+            cameraSystemProvider().setVideoQuality(videoQuality)
+        }
+    }
+
+    override fun setCaptureMode(captureMode: CaptureMode) {""",
+    "QuickSettingsControllerImpl video quality handler",
+)
+replace_once(
+    quick_settings_impl,
+    """import com.google.jetpackcamera.model.LensFacing""",
+    """import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality""",
+    "QuickSettingsControllerImpl VideoQuality import",
+)
+quick_settings_fake = root / "ui/controller/testing/src/main/java/com/google/jetpackcamera/ui/controller/testing/FakeQuickSettingsController.kt"
+replace_once(
+    quick_settings_fake,
+    """import com.google.jetpackcamera.model.LensFacing""",
+    """import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality""",
+    "FakeQuickSettingsController VideoQuality import",
+)
+replace_once(
+    quick_settings_fake,
+    """    var setImageFormatAction: (ImageOutputFormat) -> Unit = {},
+    var setCaptureModeAction:""",
+    """    var setImageFormatAction: (ImageOutputFormat) -> Unit = {},
+    var setVideoQualityAction: (VideoQuality) -> Unit = {},
+    var setCaptureModeAction:""",
+    "FakeQuickSettingsController video quality action",
+)
+replace_once(
+    quick_settings_fake,
+    """    override fun setCaptureMode(captureMode: CaptureMode) {""",
+    """    override fun setVideoQuality(videoQuality: VideoQuality) {
+        setVideoQualityAction(videoQuality)
+    }
+
+    override fun setCaptureMode(captureMode: CaptureMode) {""",
+    "FakeQuickSettingsController video quality handler",
+)
+
+# The upstream toggle intentionally hides itself while the legacy STANDARD mode is selected.
+# Keep the two explicit choices visible and display legacy STANDARD as Photo until the user switches.
+capture_mode_adapter = root / "ui/uistateadapter/capture/src/main/java/com/google/jetpackcamera/ui/uistateadapter/capture/CaptureModeUiStateAdapter.kt"
+replace_once(
+    capture_mode_adapter,
+    """    if (cameraState.videoRecordingState !is VideoRecordingState.Inactive ||
+        cameraAppSettings.captureMode == CaptureMode.STANDARD ||
+        config is OptionVisibility.Hidden
+    ) {""",
+    """    if (cameraState.videoRecordingState !is VideoRecordingState.Inactive ||
+        config is OptionVisibility.Hidden
+    ) {""",
+    "keep Photo Video toggle visible for legacy STANDARD setting",
+)
+replace_once(
+    capture_mode_adapter,
+    """                selectedCaptureMode = cameraAppSettings.captureMode,
+                imageOnlyUiState = imageOnlyState,""",
+    """                selectedCaptureMode = if (cameraAppSettings.captureMode == CaptureMode.VIDEO_ONLY) {
+                    CaptureMode.VIDEO_ONLY
+                } else {
+                    CaptureMode.IMAGE_ONLY
+                },
+                imageOnlyUiState = imageOnlyState,""",
+    "map legacy STANDARD to Photo in two-way toggle",
 )
 
 # Keep still photos at the user's 4:3 preference, but configure the video
