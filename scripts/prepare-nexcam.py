@@ -192,11 +192,11 @@ match = re.search("<application" + chr(92) + "b[^>]*>", manifest_text, flags=re.
 if not match:
     raise SystemExit("Could not locate Android application manifest element")
 tag = match.group(0)
-tag, count = re.subn("android:icon" + chr(92) + 's*="' + ' + "[^"]+"', 'android:icon="@mipmap/nexcam_launcher"', tag, count=1)
+tag, count = re.subn("android:icon" + chr(92) + 's*="[^"]+"', 'android:icon="@mipmap/nexcam_launcher"', tag, count=1)
 if count != 1:
     raise SystemExit("Could not safely replace launcher icon reference")
 if re.search("android:roundIcon" + chr(92) + "s*=", tag):
-    tag = re.sub("android:roundIcon" + chr(92) + 's*="' + ' + "[^"]+"', 'android:roundIcon="@mipmap/nexcam_launcher"', tag, count=1)
+    tag = re.sub("android:roundIcon" + chr(92) + 's*="[^"]+"', 'android:roundIcon="@mipmap/nexcam_launcher"', tag, count=1)
 else:
     tag = tag[:-1] + ' android:roundIcon="@mipmap/nexcam_launcher">'
 manifest.write_text(manifest_text[:match.start()] + tag + manifest_text[match.end():])
