@@ -1154,6 +1154,13 @@ _new_button_ids = '''    fun getButtonId(): Int = when {
 if _old_button_ids not in _size:
     raise SystemExit("MySize.getButtonId anchor missing.")
 _size = _size.replace(_old_button_ids, _new_button_ids, 1)
+# Camera2 full-resolution JPEG modes can be a few pixels off the nominal 4:3
+# ratio; accept a small tolerance so their labels and icons remain supported.
+_size = _size.replace(
+    "private fun isFourToThree() = ratio == 4 / 3f",
+    "private fun isFourToThree() = kotlin.math.abs(ratio - 4f / 3f) < 0.02f",
+    1
+)
 _size_path.write_text(_size, encoding="utf-8")
 
 # Two available choices should open the selector instead of cycling silently.
