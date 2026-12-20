@@ -1205,92 +1205,10 @@ _layout_path.write_text(_layout_source, encoding="utf-8")
 print("LEICAM final selector: 4:3 only, real supported 12MP/50MP modes, raised zoom controls, red Filter label.")
 
 
-# --- LEICAM compact top-options menu ---------------------------------------
-# Collapse flash/timer/top controls into a single ☉ button beside Video/Photo.
+# --- LEICAM spacing refinement: lifted filter tray ------------------------
+# Keep the filter choices clear of the lower controls.
 _layout_path = root / "app/src/main/res/layout/activity_main.xml"
 _layout_source = _layout_path.read_text(encoding="utf-8")
-if 'android:id="@+id/leicam_top_menu_button"' not in _layout_source:
-    _layout_source = _layout_source.replace(
-        '    <FrameLayout\n        android:id="@+id/top_options"',
-        '    <FrameLayout\n        android:id="@+id/top_options"\n        android:visibility="gone"',
-        1
-    )
-    _top_button = '''    <TextView
-        android:id="@+id/leicam_top_menu_button"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@drawable/camera_button_background"
-        android:gravity="center"
-        android:text="☉"
-        android:textColor="@android:color/white"
-        android:textSize="25sp"
-        android:contentDescription="Camera options"
-        android:clickable="true"
-        android:focusable="true"
-        android:elevation="12dp"
-        app:layout_constraintBottom_toBottomOf="@id/camera_mode_holder"
-        app:layout_constraintEnd_toStartOf="@id/camera_mode_holder"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/camera_mode_holder" />
-
-'''
-    _anchor = '    <TextView\n        android:id="@+id/video_rec_curr_timer"'
-    if _anchor not in _layout_source:
-        raise SystemExit("Could not find video timer anchor for LEICAM top menu button.")
-    _layout_source = _layout_source.replace(_anchor, _top_button + _anchor, 1)
-    _layout_path.write_text(_layout_source, encoding="utf-8")
-
-_main_path = root / "app/src/main/kotlin/org/fossify/camera/activities/MainActivity.kt"
-_main_source = _main_path.read_text(encoding="utf-8")
-if "private fun setupLeicamTopMenu()" not in _main_source:
-    _call_anchor = "        setupLeicamZoomControls()\n"
-    if _call_anchor not in _main_source:
-        raise SystemExit("MainActivity zoom setup call missing for top menu.")
-    _main_source = _main_source.replace(
-        _call_anchor, _call_anchor + "        setupLeicamTopMenu()\n", 1
-    )
-    _method = r'''
-    private fun setupLeicamTopMenu() {
-        binding.topOptions.visibility = android.view.View.GONE
-        binding.leicamTopMenuButton.setOnClickListener {
-            val showOptions = binding.topOptions.visibility != android.view.View.VISIBLE
-            binding.topOptions.visibility = if (showOptions) {
-                android.view.View.VISIBLE
-            } else {
-                android.view.View.GONE
-            }
-            if (showOptions) {
-                binding.topOptions.bringToFront()
-                binding.leicamTopMenuButton.bringToFront()
-            }
-        }
-    }
-
-'''
-    _method_anchor = "    private fun animateCameraToggle() {"
-    if _method_anchor not in _main_source:
-        raise SystemExit("MainActivity method anchor missing for top menu.")
-    _main_source = _main_source.replace(_method_anchor, _method + _method_anchor, 1)
-    _main_path.write_text(_main_source, encoding="utf-8")
-
-
-# --- LEICAM spacing refinement: safe edge inset and lifted filter tray ------
-# Keep the top menu button aligned with the mode row while giving it a
-# comfortable inset from the display edge.
-_layout_path = root / "app/src/main/res/layout/activity_main.xml"
-_layout_source = _layout_path.read_text(encoding="utf-8")
-_top_id_at = _layout_source.find('android:id="@+id/leicam_top_menu_button"')
-if _top_id_at >= 0:
-    _top_end_at = _layout_source.find("/>", _top_id_at)
-    _top_xml = _layout_source[_top_id_at:_top_end_at]
-    if 'android:layout_marginStart="14dp"' not in _top_xml:
-        _top_xml = _top_xml.replace(
-            'android:layout_width="40dp"',
-            'android:layout_width="40dp"\n        android:layout_marginStart="14dp"',
-            1
-        )
-    _layout_source = _layout_source[:_top_id_at] + _top_xml + _layout_source[_top_end_at:]
-
 # Lift the filter choices clear of the lower controls; retain their spacing
 # relative to the Filter shortcut so the tray opens as one balanced group.
 _filter_strip_at = _layout_source.find('android:id="@+id/filter_strip"')
@@ -1310,6 +1228,4 @@ if _filter_strip_at >= 0:
     )
 _layout_path.write_text(_layout_source, encoding="utf-8")
 
-print("LEICAM spacing refined: top menu inset 14dp, filter tray lifted 22dp.")
-
-print("LEICAM top controls collapsed into a ☉ button beside Video/Photo.");
+print("LEICAM filter tray spacing refined: lifted 22dp.")
