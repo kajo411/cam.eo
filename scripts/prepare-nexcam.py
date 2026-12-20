@@ -40,6 +40,11 @@ if count != 1:
     raise SystemExit("Could not safely set CI Gradle heap")
 props.write_text(props_text)
 
+# NexCam opens in still-photo mode with a 4:3 frame and no Auto capture sub-mode.
+settings_model = root / "core/settings/src/main/java/com/google/jetpackcamera/settings/model/CameraAppSettings.kt"
+replace_once(settings_model, "val captureMode: CaptureMode = CaptureMode.STANDARD,", "val captureMode: CaptureMode = CaptureMode.IMAGE_ONLY,", "default Photo-only capture mode")
+replace_once(settings_model, "val aspectRatio: AspectRatio = AspectRatio.NINE_SIXTEEN,", "val aspectRatio: AspectRatio = AspectRatio.THREE_FOUR,", "default 4:3 aspect ratio")
+replace_once(settings_model, "val defaultCaptureSubModeSelections: Map<CaptureMode, CaptureSubModeId> = emptyMap()", "val defaultCaptureSubModeSelections: Map<CaptureMode, CaptureSubModeId> = mapOf(\n        CaptureMode.IMAGE_ONLY to CaptureSubModeId.DEFAULT\n    )", "disable Auto capture sub-mode by default")
 
 def replace_once(path: Path, old: str, new: str, description: str) -> None:
     source = path.read_text()
@@ -213,15 +218,14 @@ vector = '''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F8F9FA" android:pathData="M23,36 L34,36 L40,28 L68,28 L74,36 L85,36 C90,36 94,40 94,45 L94,72 C94,77 90,81 85,81 L23,81 C18,81 14,77 14,72 L14,45 C14,40 18,36 23,36 Z"/>
-    <path android:fillColor="#202124" android:pathData="M54,38 A20,20 0,1 0,54 78 A20,20 0,1 0,54 38 Z"/>
-    <path android:fillColor="#EA4335" android:pathData="M54,34 A20,20 0,0 1,73.3 48 L65.7,50.5 A12,12 0,0 0,54 42 Z"/>
-    <path android:fillColor="#FBBC05" android:pathData="M73.3,48 A20,20 0,0 1,66 71.3 L60.8,64.9 A12,12 0,0 0,65.7 50.5 Z"/>
-    <path android:fillColor="#34A853" android:pathData="M66,71.3 A20,20 0,0 1,42 71.3 L47.2,64.9 A12,12 0,0 0,60.8 64.9 Z"/>
-    <path android:fillColor="#4285F4" android:pathData="M42,71.3 A20,20 0,0 1,34.7 48 L42.3,50.5 A12,12 0,0 0,47.2 64.9 Z"/>
-    <path android:fillColor="#EA4335" android:pathData="M34.7,48 A20,20 0,0 1,54 34 L54,42 A12,12 0,0 0,42.3 50.5 Z"/>
+    <path android:fillColor="#F8F9FA" android:pathData="M23,34 L34,34 L40,27 L68,27 L74,34 L85,34 C90,34 94,38 94,43 L94,74 C94,79 90,83 85,83 L23,83 C18,83 14,79 14,74 L14,43 C14,38 18,34 23,34 Z"/>
+    <path android:fillColor="#202124" android:pathData="M54,36 A22,22 0,1 0,54 80 A22,22 0,1 0,54 36 Z"/>
+    <path android:fillColor="#EA4335" android:pathData="M54,36 A22,22 0,0 1,76 58 L68,58 A14,14 0,0 0,54 44 Z"/>
+    <path android:fillColor="#FBBC05" android:pathData="M76,58 A22,22 0,0 1,54 80 L54,72 A14,14 0,0 0,68 58 Z"/>
+    <path android:fillColor="#34A853" android:pathData="M54,80 A22,22 0,0 1,32 58 L40,58 A14,14 0,0 0,54 72 Z"/>
+    <path android:fillColor="#4285F4" android:pathData="M32,58 A22,22 0,0 1,54 36 L54,44 A14,14 0,0 0,40 58 Z"/>
     <path android:fillColor="#202124" android:pathData="M54,47 A11,11 0,1 0,54 69 A11,11 0,1 0,54 47 Z"/>
-    <path android:fillColor="#5F6368" android:pathData="M80,42 A4,4 0,1 0,80 50 A4,4 0,1 0,80 42 Z"/>
+    <path android:fillColor="#5F6368" android:pathData="M80,41 A4,4 0,1 0,80 49 A4,4 0,1 0,80 41 Z"/>
 </vector>
 '''
 (res / "drawable/nexcam_launcher_foreground.xml").write_text(vector)
