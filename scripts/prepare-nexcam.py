@@ -184,4 +184,56 @@ replace_once(
     "thumbnail opens system Gallery",
 )
 
+
+# Use an original, Google Camera-inspired multicolor NexCam launcher mark.
+manifest = root / "app/src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text()
+match = re.search(r"<application\\b[^>]*>", manifest_text, flags=re.DOTALL)
+if not match:
+    raise SystemExit("Could not locate Android application manifest element")
+tag = match.group(0)
+tag, count = re.subn(r'android:icon\\s*=\\s*"[^"]+"', 'android:icon="@mipmap/nexcam_launcher"', tag, count=1)
+if count != 1:
+    raise SystemExit("Could not safely replace launcher icon reference")
+if re.search(r'android:roundIcon\\s*=', tag):
+    tag = re.sub(r'android:roundIcon\\s*=\\s*"[^"]+"', 'android:roundIcon="@mipmap/nexcam_launcher"', tag, count=1)
+else:
+    tag = tag[:-1] + ' android:roundIcon="@mipmap/nexcam_launcher">'
+manifest.write_text(manifest_text[:match.start()] + tag + manifest_text[match.end():])
+
+res = root / "app/src/main/res"
+(res / "values").mkdir(parents=True, exist_ok=True)
+(res / "drawable").mkdir(parents=True, exist_ok=True)
+(res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+(res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
+(res / "values/nexcam_icon_colors.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="nexcam_icon_background">#202124</color></resources>
+''')
+vector = '''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F8F9FA" android:pathData="M23,36 L34,36 L40,28 L68,28 L74,36 L85,36 C90,36 94,40 94,45 L94,72 C94,77 90,81 85,81 L23,81 C18,81 14,77 14,72 L14,45 C14,40 18,36 23,36 Z"/>
+    <path android:fillColor="#202124" android:pathData="M54,38 A20,20 0,1 0,54 78 A20,20 0,1 0,54 38 Z"/>
+    <path android:fillColor="#EA4335" android:pathData="M54,34 A20,20 0,0 1,73.3 48 L65.7,50.5 A12,12 0,0 0,54 42 Z"/>
+    <path android:fillColor="#FBBC05" android:pathData="M73.3,48 A20,20 0,0 1,66 71.3 L60.8,64.9 A12,12 0,0 0,65.7 50.5 Z"/>
+    <path android:fillColor="#34A853" android:pathData="M66,71.3 A20,20 0,0 1,42 71.3 L47.2,64.9 A12,12 0,0 0,60.8 64.9 Z"/>
+    <path android:fillColor="#4285F4" android:pathData="M42,71.3 A20,20 0,0 1,34.7 48 L42.3,50.5 A12,12 0,0 0,47.2 64.9 Z"/>
+    <path android:fillColor="#EA4335" android:pathData="M34.7,48 A20,20 0,0 1,54 34 L54,42 A12,12 0,0 0,42.3 50.5 Z"/>
+    <path android:fillColor="#202124" android:pathData="M54,47 A11,11 0,1 0,54 69 A11,11 0,1 0,54 47 Z"/>
+    <path android:fillColor="#5F6368" android:pathData="M80,42 A4,4 0,1 0,80 50 A4,4 0,1 0,80 42 Z"/>
+</vector>
+'''
+(res / "drawable/nexcam_launcher_foreground.xml").write_text(vector)
+(res / "drawable/nexcam_launcher_legacy.xml").write_text(vector)
+(res / "mipmap-anydpi-v26/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/nexcam_icon_background"/>
+    <foreground android:drawable="@drawable/nexcam_launcher_foreground"/>
+</adaptive-icon>
+''')
+(res / "mipmap-anydpi/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/nexcam_launcher_legacy" android:inset="0dp"/>
+''')
 print("Prepared NexCam: app identity applied and camera thumbnail opens Android's default Gallery viewer.")
