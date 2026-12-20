@@ -26,6 +26,7 @@ jobs:
       - name: Apply LEICAM branding and package ID
         run: |
           python3 scripts/prepare-upstream.py upstream
+          python3 scripts/apply-imaging-patch.py upstream
 
       - name: Set up Java
         uses: actions/setup-java@v4
