@@ -1,28 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">NexCam app icon</title>
-  <desc id="desc">A clean white camera silhouette with a four-color lens on a deep charcoal rounded square.</desc>
-  <defs>
-    <clipPath id="lens">
-      <circle cx="256" cy="265" r="104"/>
-    </clipPath>
-    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#E8EAED"/>
-    </linearGradient>
-  </defs>
+  <desc id="desc">A precisely centered camera with a four-color circular lens on a charcoal rounded square.</desc>
   <rect width="512" height="512" rx="116" fill="#202124"/>
-  <path d="M91 183c0-17 14-31 31-31h57l27-37h100l27 37h57c17 0 31 14 31 31v178c0 17-14 31-31 31H122c-17 0-31-14-31-31V183Z" fill="url(#body)"/>
-  <circle cx="256" cy="265" r="112" fill="#202124"/>
-  <g clip-path="url(#lens)">
-    <path d="M256 153a112 112 0 0 1 106.5 77.3l-48.2 15.7A61 61 0 0 0 256 204v-51Z" fill="#EA4335"/>
-    <path d="M362.5 230.3a112 112 0 0 1-40.8 125.4l-29.9-41.3a61 61 0 0 0 22.5-68.4l48.2-15.7Z" fill="#FBBC05"/>
-    <path d="M321.7 355.7a112 112 0 0 1-131.4 0l29.9-41.3a61 61 0 0 0 71.6 0l29.9 41.3Z" fill="#34A853"/>
-    <path d="M190.3 355.7a112 112 0 0 1-40.8-125.4l48.2 15.7a61 61 0 0 0 22.5 68.4l-29.9 41.3Z" fill="#4285F4"/>
-    <path d="M149.5 230.3A112 112 0 0 1 256 153v51a61 61 0 0 0-58.3 41l-48.2-14.7Z" fill="#EA4335"/>
-  </g>
-  <circle cx="256" cy="265" r="56" fill="#202124"/>
-  <circle cx="256" cy="265" r="36" fill="#303134"/>
-  <circle cx="256" cy="265" r="17" fill="#5F6368"/>
-  <circle cx="377" cy="193" r="15" fill="#5F6368"/>
+  <path d="M108 171h61l29-37h116l29 37h61c18 0 32 14 32 32v174c0 18-14 32-32 32H108c-18 0-32-14-32-32V203c0-18 14-32 32-32Z" fill="#F8F9FA"/>
+  <circle cx="256" cy="278" r="112" fill="#202124"/>
+  <path d="M256 166a112 112 0 0 1 112 112H317a61 61 0 0 0-61-61v-51Z" fill="#EA4335"/>
+  <path d="M368 278a112 112 0 0 1-112 112v-51a61 61 0 0 0 61-61h51Z" fill="#FBBC05"/>
+  <path d="M256 390a112 112 0 0 1-112-112h51a61 61 0 0 0 61 61v51Z" fill="#34A853"/>
+  <path d="M144 278a112 112 0 0 1 112-112v51a61 61 0 0 0-61 61h-51Z" fill="#4285F4"/>
+  <circle cx="256" cy="278" r="56" fill="#202124"/>
+  <circle cx="256" cy="278" r="34" fill="#303134"/>
+  <circle cx="256" cy="278" r="15" fill="#5F6368"/>
+  <circle cx="377" cy="208" r="15" fill="#5F6368"/>
 </svg>
