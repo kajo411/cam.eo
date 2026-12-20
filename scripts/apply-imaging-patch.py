@@ -19,7 +19,7 @@ iqm = iqm_path.read_text(encoding="utf-8")
 if "MySize(8160, 6120)" not in iqm:
     iqm = iqm.replace(
         "return listOfNotNull(twelveMp, fiftyMp).distinctBy { it.pixels }",
-        "return listOfNotNull(twelveMp, fiftyMp ?: MySize(8160, 6120)).distinctBy { it.pixels }",
+        "return listOfNotNull(twelveMp).distinctBy { it.pixels }",
         1
     )
     iqm_path.write_text(iqm, encoding="utf-8")
@@ -27,10 +27,7 @@ if "MySize(8160, 6120)" not in iqm:
 # Mark the selected resolution before the preview rebuilds its capture use case.
 main = main_path.read_text(encoding="utf-8")
 old_select = "            onSelect.invoke(index, selectedResolution.buttonViewId != clickedViewId)"
-new_select = """            getSharedPreferences("leicam_camera", MODE_PRIVATE).edit()
-                .putBoolean("upscale_50mp", clickedViewId == R.id.leicam_photo_50mp)
-                .apply()
-            onSelect.invoke(index, selectedResolution.buttonViewId != clickedViewId)"""
+new_select = """            onSelect.invoke(index, selectedResolution.buttonViewId != clickedViewId)"""
 if "putBoolean(\"upscale_50mp\"" not in main:
     if old_select not in main:
         raise SystemExit("Could not locate resolution selection callback for 50MP mode.")
@@ -102,20 +99,15 @@ main_path.write_text(main, encoding="utf-8")
 processor = processor_path.read_text(encoding="utf-8")
 processor = processor.replace(
     "fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String): Uri? {",
-    "fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String, target50mp: Boolean = false, autoHdr: Boolean = false): Uri? {",
+    "fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String, autoHdr: Boolean = false): Uri? {",
     1
 )
 processor = processor.replace(
     """                if (info.size.width.toLong() * info.size.height.toLong() > 24_000_000L) {
                     decoder.setTargetSampleSize(2)
                 }""",
-    """                val sourcePixels = info.size.width.toLong() * info.size.height.toLong()
-                // Preserve a genuine sensor 50MP JPEG byte-for-byte instead of
-                // decoding it into a smaller bitmap and accidentally losing detail.
-                if (target50mp && sourcePixels >= 40_000_000L) {
-                    throw IllegalStateException("Native 50MP image: keep original JPEG")
-                }
-                if (sourcePixels > 24_000_000L) {
+    """                // Keep the camera's native capture dimensions; no synthetic upscaling.
+                if (info.size.width.toLong() * info.size.height.toLong() > 24_000_000L) {
                     decoder.setTargetSampleSize(2)
                 }""",
     1
@@ -124,52 +116,62 @@ processor = processor.replace(
     """            denoiseChromaAndLiftShadows(graded!!)
 
             val values = ContentValues().apply {""",
-    """            denoiseChromaAndLiftShadows(graded!!)
-            if (autoHdr) applySingleFrameAutoHdr(graded!!)
-            // The decoded source is no longer needed; release it before allocating
-            // the large output bitmap to reduce peak memory pressure.
-            decoded?.recycle()
-            decoded = null
-
-            if (target50mp) {
-                val upscaled = Bitmap.createScaledBitmap(graded!!, 8160, 6120, true)
-                if (upscaled !== graded) {
-                    graded?.recycle()
-                    graded = upscaled
-                }
-            }
+    """            if (autoHdr) applySingleFrameAutoHdr(graded!!)
 
             val values = ContentValues().apply {""",
     1
 )
 if "private fun applySingleFrameAutoHdr" not in processor:
     helper = r'''
-    // Gentle single-frame highlight compression and shadow lift. This is
-    // computational HDR-style tone mapping, not multi-exposure sensor HDR.
+    // Single-frame detail mode: edge-aware chroma denoise plus restrained
+    // luminance micro-contrast. It cannot recover detail absent from the source
+    // or replace multi-frame sensor HDR.
     private fun applySingleFrameAutoHdr(bitmap: Bitmap) {
         val width = bitmap.width
         val height = bitmap.height
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-        for (i in pixels.indices) {
-            val c = pixels[i]
-            val a = c ushr 24
-            fun tone(v: Int): Int {
-                val x = v / 255f
-                val lifted = x + 0.10f * (1f - x) * (1f - x)
-                val compressed = lifted / (0.82f + 0.18f * lifted)
-                return (compressed * 255f).toInt().coerceIn(0, 255)
+        if (width < 3 || height < 3) return
+        val source = IntArray(width * height)
+        val output = IntArray(width * height)
+        bitmap.getPixels(source, 0, width, 0, 0, width, height)
+        source.copyInto(output)
+        fun luminance(c: Int): Int =
+            (((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8)
+
+        for (row in 1 until height - 1) {
+            for (col in 1 until width - 1) {
+                val i = row * width + col
+                val center = source[i]
+                val centerY = luminance(center)
+                var sumR = 0; var sumG = 0; var sumB = 0; var count = 0
+                var sumY = 0
+                for (dy in -1..1) for (dx in -1..1) {
+                    val p = source[i + dy * width + dx]
+                    val py = luminance(p)
+                    sumY += py
+                    if (kotlin.math.abs(py - centerY) <= 20) {
+                        sumR += (p shr 16) and 255
+                        sumG += (p shr 8) and 255
+                        sumB += p and 255
+                        count++
+                    }
+                }
+                val r = (center shr 16) and 255
+                val g = (center shr 8) and 255
+                val b = center and 255
+                val nr = if (count > 1) (r * 72 + (sumR / count) * 28) / 100 else r
+                val ng = if (count > 1) (g * 72 + (sumG / count) * 28) / 100 else g
+                val nb = if (count > 1) (b * 72 + (sumB / count) * 28) / 100 else b
+                val detail = ((centerY - sumY / 9) * 0.38f).toInt().coerceIn(-18, 18)
+                output[i] = (center and -0x1000000) or
+                    ((nr + detail).coerceIn(0, 255) shl 16) or
+                    ((ng + detail).coerceIn(0, 255) shl 8) or
+                    (nb + detail).coerceIn(0, 255)
             }
-            val r = tone((c shr 16) and 255)
-            val g = tone((c shr 8) and 255)
-            val b = tone(c and 255)
-            pixels[i] = (a shl 24) or (r shl 16) or (g shl 8) or b
         }
-        bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+        bitmap.setPixels(output, 0, width, 0, 0, width, height)
     }
 
-'''
-    processor = processor.replace("    private fun colorMatrixFor(preset: String): ColorMatrix? {", helper + "    private fun colorMatrixFor(preset: String): ColorMatrix? {", 1)
+    private fun colorMatrixFor(preset: String): ColorMatrix? {", helper + "    private fun colorMatrixFor(preset: String): ColorMatrix? {", 1)
 processor_path.write_text(processor, encoding="utf-8")
 
 # Pass selected modes to the post-capture image processor.
@@ -185,11 +187,10 @@ new_callback = """                                    val preferences = activity
                                         "leicam_camera", Context.MODE_PRIVATE
                                     )
                                     val selectedFilter = preferences.getString("filter", "original") ?: "original"
-                                    val target50mp = preferences.getBoolean("upscale_50mp", false)
                                     val autoHdr = preferences.getBoolean("hdr_auto", true)
                                     ensureBackgroundThread {
                                         val filteredUri = LeicamFilterProcessor.createFilteredCopy(
-                                            contentResolver, savedUri, selectedFilter, target50mp, autoHdr
+                                            contentResolver, savedUri, selectedFilter, autoHdr
                                         )"""
 if "target50mp = preferences.getBoolean" not in preview:
     if old_callback not in preview:
