@@ -321,15 +321,7 @@ if "private fun setupLeicamAiToggle()" not in _main:
     _main = _main.replace(_anchor, _method + _anchor, 1)
     main_path.write_text(_main, encoding="utf-8")
 
-_preview = preview_path.read_text(encoding="utf-8")
-_old = 'val selectedFilter = preferences.getString("filter", "original") ?: "original"'
-_new = 'val selectedFilter = preferences.getString("filter", "original") ?: "original"'
-if _old in _preview:
-    _preview = _preview.replace(_old, _new, 1)
-elif _new not in _preview:
-    raise SystemExit("AI Enhance: capture preference anchor not found.")
-preview_path.write_text(_preview, encoding="utf-8")
-
+# The capture callback is patched above; do not re-check a stale source anchor.
 _processor = processor_path.read_text(encoding="utf-8")
 _ai_call = '            if (aiEnabled) applySingleFrameAutoHdr(graded!!)'
 if _ai_call not in _processor:
