@@ -1,8 +1,8 @@
 # LEICAM
 
-**A community-built camera app for POCO X8 Pro (codename `klee`).**
+**A simple, modern Android camera app made with POCO X8 Pro in mind.**
 
-LEICAM is a lightweight camera-app project based on [Fossify Camera](https://github.com/FossifyOrg/Camera), customized with a clean Leica-inspired interface and practical camera controls. The goal is a stable, easy-to-use camera experience while making the best use of camera capabilities exposed by the device's Android camera stack.
+LEICAM is an open-source camera app based on [Fossify Camera](https://github.com/FossifyOrg/Camera). It has a clean, easy-to-use design with useful camera features like photo filters, zoom controls, and resolution options. The project is made to provide a comfortable photo-taking experience, especially on the POCO X8 Pro.
 
 > LEICAM is an independent community project. It is not affiliated with, endorsed by, or an official product of Leica, Xiaomi, or POCO.
 
@@ -20,7 +20,7 @@ LEICAM is a lightweight camera-app project based on [Fossify Camera](https://git
 - Photo and video capture inherited from the Fossify Camera base.
 - Quick zoom presets: **1×, 2×, and 5×**, with animated transitions, constrained by the active camera's supported zoom range.
 - Photo filter presets: Original, Natural, Vivid, Warm, Cool, Classic, and B&W.
-- Persistent photo aspect-ratio preference: **4:3** or **16:9**.
+- **4:3** photo framing, with 12MP and 50MP options when supported by the device.
 - Stabilization preferences for OIS/EIS, subject to the active camera and device HAL capabilities.
 - Automated Android debug builds through GitHub Actions.
 
