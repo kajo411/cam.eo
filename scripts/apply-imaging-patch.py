@@ -237,7 +237,8 @@ old_callback = """                                    val selectedFilter = activ
                                     ).getString("filter", "original") ?: "original"
                                     ensureBackgroundThread {
                                         val filteredUri = LeicamFilterProcessor.createFilteredCopy(
-                                            contentResolver, savedUri, selectedFilter
+                                            contentResolver, savedUri, selectedFilter,
+                                            preferences.getBoolean("ai_enhance", false)
                                         )"""
 new_callback = """                                    val preferences = activity.getSharedPreferences(
                                         "leicam_camera", Context.MODE_PRIVATE
@@ -322,7 +323,7 @@ if "private fun setupLeicamAiToggle()" not in _main:
 
 _preview = preview_path.read_text(encoding="utf-8")
 _old = 'val selectedFilter = preferences.getString("filter", "original") ?: "original"'
-_new = 'val selectedFilter = if (preferences.getBoolean("ai_enhance", false)) "ai_light" else (preferences.getString("filter", "original") ?: "original")'
+_new = 'val selectedFilter = preferences.getString("filter", "original") ?: "original"'
 if _old in _preview:
     _preview = _preview.replace(_old, _new, 1)
 elif _new not in _preview:
@@ -330,7 +331,7 @@ elif _new not in _preview:
 preview_path.write_text(_preview, encoding="utf-8")
 
 _processor = processor_path.read_text(encoding="utf-8")
-_ai_call = '            if (preset == "ai_light") applySingleFrameAutoHdr(graded!!)'
+_ai_call = '            if (aiEnabled) applySingleFrameAutoHdr(graded!!)'
 if _ai_call not in _processor:
     _marker = '            // Sensor ISP handles capture denoising; avoid destructive single-frame smoothing.'
     if _marker not in _processor:
