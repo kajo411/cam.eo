@@ -126,6 +126,10 @@ processor = processor.replace(
             val values = ContentValues().apply {""",
     """            denoiseChromaAndLiftShadows(graded!!)
             if (autoHdr) applySingleFrameAutoHdr(graded!!)
+            // The decoded source is no longer needed; release it before allocating
+            // the large output bitmap to reduce peak memory pressure.
+            decoded?.recycle()
+            decoded = null
 
             if (target50mp) {
                 val upscaled = Bitmap.createScaledBitmap(graded!!, 8160, 6120, true)
