@@ -28,6 +28,12 @@ namespace_line = 'namespace = project.property("APP_ID").toString()'
 if namespace_line not in gradle:
     raise SystemExit("Expected Fossify namespace declaration was not found.")
 gradle = gradle.replace(namespace_line, 'namespace = "org.fossify.camera"', 1)
+if 'com.microsoft.onnxruntime:onnxruntime-android' not in gradle:
+    gradle = gradle.replace(
+        "dependencies {",
+        'dependencies {\n    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")',
+        1
+    )
 gradle_file.write_text(gradle, encoding="utf-8")
 
 properties = properties_file.read_text(encoding="utf-8")
@@ -82,6 +88,7 @@ for required in (main_activity, preview_file, layout_file):
 
 filter_source = r'''package org.fossify.camera.helpers
 
+import android.content.Context
 import android.content.ContentValues
 import android.content.ContentResolver
 import android.graphics.Bitmap
@@ -99,11 +106,12 @@ import android.graphics.ImageDecoder
  * The original camera file is never modified.
  */
 object LeicamFilterProcessor {
-    fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String, aiEnabled: Boolean = false): Uri? {
+    fun createFilteredCopy(context: Context, resolver: ContentResolver, source: Uri, preset: String, aiEnabled: Boolean = true): Uri? {
 
         var decoded: Bitmap? = null
         var graded: Bitmap? = null
         var destination: Uri? = null
+        var aiApplied = false
         return try {
             val imageSource = ImageDecoder.createSource(resolver, source)
             decoded = ImageDecoder.decodeBitmap(imageSource) { decoder, info, _ ->
@@ -122,13 +130,20 @@ object LeicamFilterProcessor {
             }
             Canvas(graded!!).drawBitmap(decoded!!, 0f, 0f, paint)
             denoiseChromaAndLiftShadows(graded!!)
-            // Run enhancement after the selected color grade so both options coexist.
-            if (aiEnabled) applySingleFrameAutoHdr(graded!!)
+            // Neural restoration runs after the selected color grade; the original capture stays untouched.
+            if (aiEnabled) {
+                val restored = LeicamOfflineAiProcessor.enhance(context, graded!!)
+                if (restored != null) {
+                    graded?.recycle()
+                    graded = restored
+                    aiApplied = true
+                }
+            }
 
             val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + if (aiEnabled) "_AI.jpg" else ".jpg")
+                put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + if (aiApplied) "_AI.jpg" else ".jpg")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                put(MediaStore.Images.Media.DESCRIPTION, "LEICAM filter: " + preset + if (aiEnabled) " + AI enhancement" else "")
+                put(MediaStore.Images.Media.DESCRIPTION, "LEICAM filter: " + preset + if (aiApplied) " + Real-ESRGAN offline AI" else if (aiEnabled) " + AI unavailable; filter copy retained" else "")
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LEICAM")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
@@ -239,6 +254,23 @@ object LeicamFilterProcessor {
 }
 '''
 filter_file.write_text(filter_source, encoding="utf-8")
+
+ai_processor_path = root / "app" / "src" / "main" / "kotlin" / "org" / "fossify" / "camera" / "helpers" / "LeicamOfflineAiProcessor.kt"
+ai_source_path = Path(__file__).resolve().parent.parent / "ai" / "LeicamOfflineAiProcessor.kt"
+if not ai_source_path.is_file():
+    raise SystemExit(f"Missing LEICAM offline AI source: {ai_source_path}")
+ai_processor_path.write_text(ai_source_path.read_text(encoding="utf-8"), encoding="utf-8")
+
+manifest_file = root / "app" / "src" / "main" / "AndroidManifest.xml"
+manifest = manifest_file.read_text(encoding="utf-8")
+if "android.permission.INTERNET" not in manifest:
+    manifest = re.sub(
+        r"(<manifest\\b[^>]*>)",
+        r'\\1\\n    <uses-permission android:name="android.permission.INTERNET" />',
+        manifest,
+        count=1
+    )
+    manifest_file.write_text(manifest, encoding="utf-8")
 
 layout = layout_file.read_text(encoding="utf-8")
 filter_layout = '''    <HorizontalScrollView
@@ -410,12 +442,14 @@ if "LeicamFilterProcessor.createFilteredCopy" not in preview:
                                 },'''
     new_callback = '''                                onImageSaved = { savedUri ->
                                     activity.runOnUiThread { listener.onPhotoCaptureEnd() }
-                                    val selectedFilter = activity.getSharedPreferences(
+                                    val preferences = activity.getSharedPreferences(
                                         "leicam_camera", Context.MODE_PRIVATE
-                                    ).getString("filter", "original") ?: "original"
+                                    )
+                                    val selectedFilter = preferences.getString("filter", "original") ?: "original"
+                                    val aiEnabled = preferences.getBoolean("ai_enhance", true)
                                     ensureBackgroundThread {
                                         val filteredUri = LeicamFilterProcessor.createFilteredCopy(
-                                            contentResolver, savedUri, selectedFilter
+                                            activity.applicationContext, contentResolver, savedUri, selectedFilter, aiEnabled
                                         )
                                         activity.runOnUiThread {
                                             listener.onMediaSaved(filteredUri ?: savedUri)
