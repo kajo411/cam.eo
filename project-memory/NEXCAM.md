@@ -76,13 +76,20 @@ Status real usage tetap belum diuji sampai pengguna melakukan penggunaan langsun
 Berdasarkan `.github/workflows/android-build.yml` pada commit yang tercatat:
 - Push ke `main` dan `workflow_dispatch` menjalankan build.
 - APK dibangun dengan task Gradle `:app:assembleStableDebug`.
-- Tes emulator memakai Android API 35, memasang APK, membuka `com.nexcam.camera`, menunggu 20 detik, memeriksa proses, dan memeriksa logcat untuk crash startup.
+- Tes emulator memakai Android API 35 pada GitHub-hosted Ubuntu dengan KVM hardware acceleration diaktifkan secara eksplisit sebelum emulator dijalankan. Langkah ini memasang APK, membuka `com.nexcam.camera`, menunggu 20 detik, memeriksa proses, dan memeriksa logcat untuk crash startup.
 - APK artifact memiliki retensi 1 hari.
 - GitHub Release dipublikasikan sebagai prerelease/Beta.
 - Pembersihan terjadwal menghapus prerelease dengan tag `nexcam-test-` atau `nexcam-beta-` yang berumur lebih dari 24 jam.
 - Telegram merupakan langkah opsional dan memerlukan secrets yang sesuai.
 
 **Penting:** smoke test emulator saat ini hanya memvalidasi instalasi dan startup dasar. Ia belum otomatis membuktikan mode Photo/Video, pemilihan resolusi, metadata/resolusi file video, galeri, atau kualitas gambar.
+
+## Strategi emulator cloud
+
+- Tidak perlu membuat repository emulator terpisah untuk saat ini. Build dan smoke test tetap satu pipeline NexCam agar APK yang diuji selalu berasal dari commit/build yang sama.
+- Kegagalan emulator pada run #105/#106/#108 bukan crash NexCam: log menunjukkan `adb: device 'emulator-5554' not found` dan `Timeout waiting for emulator to boot`. Emulator action mendeteksi akselerasi Linux nonaktif (`disable-linux-hw-accel: true`).
+- Perbaikan diarahkan ke penyebab infrastruktur: aktifkan permission KVM di runner Ubuntu, verifikasi `/dev/kvm` dengan `kvm-ok`, dan set `disable-linux-hw-accel: false` agar emulator memakai akselerasi hardware. Jangan centang hasil emulator sampai job baru benar-benar lulus.
+- Trigger push mengabaikan perubahan `project-memory/**` dan `README.md`, supaya pembaruan dokumentasi tidak menghabiskan build Android.
 
 ## Riwayat keputusan dan perubahan terakhir
 
@@ -101,3 +108,6 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 4. Pilih satu perbaikan yang jelas, commit secara aman, dan biarkan build baru berjalan terpisah.
 5. Laporkan hasil faktual: commit, run link, langkah yang lulus/gagal, APK/release link jika tersedia, dan tes yang belum dilakukan.
 6. Setelah setiap perubahan penting pada keputusan atau pengujian, perbarui dokumen ini agar menjadi catatan proyek yang selalu mengikuti perkembangan.
+
+
+- Perubahan strategi emulator cloud: aktifkan KVM pada GitHub-hosted Ubuntu dan pertahankan smoke test minimal (install, launch, tunggu 20 detik, cek proses/logcat). Hasil pertama setelah perubahan wajib diverifikasi sebelum dinyatakan lulus.
