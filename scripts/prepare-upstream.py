@@ -71,16 +71,22 @@ if "private void setupLeicamUi()" not in activity:
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT);
         overlay.addView(shell, shellParams);
 
-        android.widget.LinearLayout header = new android.widget.LinearLayout(this);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        android.widget.TextView brand = label("leicam", 19, 0xffffffff, true);
-        brand.setLetterSpacing(0.22f);
-        header.addView(brand, new android.widget.LinearLayout.LayoutParams(0, dp(38), 1f));
-        android.widget.TextView device = label("KLEE  •  CAMERA", 10, 0xffdddddd, false);
-        device.setLetterSpacing(0.12f);
-        header.addView(device);
-        shell.addView(header);
+        // Preset strip replaces the old branding header for a cleaner camera-first layout.
+        android.widget.HorizontalScrollView filtersScroll = new android.widget.HorizontalScrollView(this);
+        filtersScroll.setHorizontalScrollBarEnabled(false);
+        filtersScroll.setFillViewport(false);
+        android.widget.LinearLayout filters = new android.widget.LinearLayout(this);
+        filters.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        filters.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        filters.setPadding(dp(2), dp(4), dp(2), dp(4));
+        addLeicamFilter(filters, "NATURAL", "none");
+        addLeicamFilter(filters, "MONO", "mono");
+        addLeicamFilter(filters, "SEPIA", "sepia");
+        addLeicamFilter(filters, "AQUA", "aqua");
+        addLeicamFilter(filters, "SOLAR", "solarize");
+        filtersScroll.addView(filters);
+        shell.addView(filtersScroll, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
 
         android.widget.Space spacer = new android.widget.Space(this);
         shell.addView(spacer, new android.widget.LinearLayout.LayoutParams(1, 0, 1f));
@@ -92,20 +98,6 @@ if "private void setupLeicamUi()" not in activity:
         panel.setColor(0xdd111111);
         panel.setCornerRadius(dp(18));
         bottom.setBackground(panel);
-
-        android.widget.HorizontalScrollView filtersScroll = new android.widget.HorizontalScrollView(this);
-        filtersScroll.setHorizontalScrollBarEnabled(false);
-        android.widget.LinearLayout filters = new android.widget.LinearLayout(this);
-        filters.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        filters.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        addLeicamFilter(filters, "NATURAL", "none");
-        addLeicamFilter(filters, "MONO", "mono");
-        addLeicamFilter(filters, "SEPIA", "sepia");
-        addLeicamFilter(filters, "AQUA", "aqua");
-        addLeicamFilter(filters, "SOLAR", "solarize");
-        filtersScroll.addView(filters);
-        bottom.addView(filtersScroll, new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
 
         android.widget.LinearLayout controls = new android.widget.LinearLayout(this);
         controls.setGravity(android.view.Gravity.CENTER);
@@ -167,31 +159,59 @@ if "private void setupLeicamUi()" not in activity:
         chip.setLetterSpacing(0.04f);
         chip.setPadding(dp(13), 0, dp(13), 0);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xff292929);
-        bg.setCornerRadius(dp(20));
+        bg.setColor(effect.equals("none") ? 0xffeeeeee : 0xcc202020);
+        bg.setCornerRadius(dp(22));
+        chip.setTextColor(effect.equals("none") ? 0xff111111 : 0xfff5f5f5);
         chip.setBackground(bg);
+        chip.setElevation(dp(2));
         android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
         lp.setMargins(0, 0, dp(8), 0);
         parent.addView(chip, lp);
-        chip.setOnClickListener(v -> applyLeicamColorEffect(effect));
+        chip.setOnClickListener(v -> {
+            if (applyLeicamColorEffect(effect)) {
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    android.view.View item = parent.getChildAt(i);
+                    if (item instanceof android.widget.TextView) {
+                        android.widget.TextView option = (android.widget.TextView)item;
+                        boolean active = item == chip;
+                        android.graphics.drawable.GradientDrawable selectedBg = new android.graphics.drawable.GradientDrawable();
+                        selectedBg.setColor(active ? 0xffeeeeee : 0xcc202020);
+                        selectedBg.setCornerRadius(dp(22));
+                        option.setBackground(selectedBg);
+                        option.setTextColor(active ? 0xff111111 : 0xfff5f5f5);
+                    }
+                }
+            }
+        });
     }
 
-    private void applyLeicamColorEffect(String effect) {
+    private boolean applyLeicamColorEffect(String effect) {
         try {
-            Object controller = preview.getClass().getMethod("getCameraController").invoke(preview);
+            if (preview == null) {
+                android.widget.Toast.makeText(this, "Kamera belum siap", android.widget.Toast.LENGTH_SHORT).show();
+                return false;
+            }
+            // Open Camera keeps its active CameraController as a private Preview field.
+            // Use that controller directly; Preview does not expose getCameraController().
+            java.lang.reflect.Field field = preview.getClass().getDeclaredField("camera_controller");
+            field.setAccessible(true);
+            Object controller = field.get(preview);
             if (controller == null) {
-                android.widget.Toast.makeText(this, "Camera belum siap", android.widget.Toast.LENGTH_SHORT).show();
-                return;
+                android.widget.Toast.makeText(this, "Kamera belum siap", android.widget.Toast.LENGTH_SHORT).show();
+                return false;
             }
             java.lang.reflect.Method setter = controller.getClass().getMethod("setColorEffect", String.class);
-            Object result = setter.invoke(controller, effect);
-            if (result == null) {
-                android.widget.Toast.makeText(this, "Filter tidak didukung oleh kamera ini", android.widget.Toast.LENGTH_SHORT).show();
+            Object supported = setter.invoke(controller, effect);
+            if (supported == null) {
+                android.widget.Toast.makeText(this, "Preset ini tidak didukung kamera", android.widget.Toast.LENGTH_SHORT).show();
+                return false;
             }
+            return true;
         } catch (Exception e) {
-            android.widget.Toast.makeText(this, "Filter belum didukung oleh driver kamera", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, "Gagal menerapkan filter", android.widget.Toast.LENGTH_SHORT).show();
             android.util.Log.w(TAG, "leicam color effect unavailable: " + effect, e);
+            return false;
         }
     }
 
@@ -202,8 +222,7 @@ if "private void setupLeicamUi()" not in activity:
             android.view.View view = findViewById(id);
             if (view != null) {
                 view.setAlpha(0.0f);
-                view.setClickable(false);
-                view.setFocusable(false);
+                // Keep the native control clickable: custom proxy buttons invoke performClick().
             }
         }
     }
