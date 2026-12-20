@@ -72,17 +72,17 @@ Every push to `main` triggers GitHub Actions. A successful build:
 4. Uploads the APK as a workflow artifact.
 5. Publishes a GitHub **pre-release** tagged `nexcam-test-<run>-<attempt>`.
 
-Open the [GitHub Releases](https://github.com/kajo411/leicam/releases) page and download the APK from the newest **NexCam Test** pre-release. These are debug test builds, not production-signed releases.
+Open the [GitHub Releases](https://github.com/kajo411/nexcam/releases) page and download the APK from the newest **NexCam Test** pre-release. These are debug test builds, not production-signed releases.
 
-You can also inspect the [GitHub Actions build history](https://github.com/kajo411/leicam/actions).
+You can also inspect the [GitHub Actions build history](https://github.com/kajo411/nexcam/actions).
 
 ## Local build
 
 Requirements: Git, Python 3, and JDK 17 or newer.
 
 ```bash
-git clone https://github.com/kajo411/leicam.git
-cd leicam
+git clone https://github.com/kajo411/nexcam.git
+cd nexcam
 git clone --depth 1 https://github.com/google/jetpack-camera-app.git upstream
 python3 scripts/prepare-nexcam.py upstream
 cd upstream
