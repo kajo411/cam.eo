@@ -478,6 +478,33 @@ replace_once(
     "use 16:9 video recording aspect ratio so UHD can be selected",
 )
 
+# UHD has priority over electronic/video stabilization. Some CameraX devices
+# cannot bind UHD VideoCapture together with EIS; requesting UHD while AUTO
+# resolves to HIGH_QUALITY can silently fall back to FHD. Keep the user's
+# selected AUTO preference intact, but resolve the active UHD session to OFF.
+camera_system = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/CameraXCameraSystem.kt"
+replace_once(
+    camera_system,
+    """                    val resolvedStabilizationMode = resolveStabilizationMode(
+                        requestedStabilizationMode = currentCameraSettings.stabilizationMode,
+                        captureMode = currentCameraSettings.captureMode,
+                        targetFrameRate = currentCameraSettings.targetFrameRate,
+                        cameraConstraints = cameraConstraints
+                    )""",
+    """                    val resolvedStabilizationMode =
+                        if (currentCameraSettings.videoQuality == VideoQuality.UHD) {
+                            StabilizationMode.OFF
+                        } else {
+                            resolveStabilizationMode(
+                                requestedStabilizationMode = currentCameraSettings.stabilizationMode,
+                                captureMode = currentCameraSettings.captureMode,
+                                targetFrameRate = currentCameraSettings.targetFrameRate,
+                                cameraConstraints = cameraConstraints
+                            )
+                        }""",
+    "prioritize UHD recording over stabilization to avoid CameraX fallback",
+)
+
 # Remove the hybrid/Auto mode from the selectable capture modes. NexCam
 # should always start in Photo and let the user explicitly switch to Video.
 capture_mode_adapter = root / "ui/uistateadapter/capture/src/main/java/com/google/jetpackcamera/ui/uistateadapter/capture/CaptureModeUiStateAdapter.kt"
