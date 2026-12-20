@@ -1,4 +1,4 @@
-name: LEICAM Recovery Build
+name: NexCam Android Build & Test Release
 
 on:
   push:
@@ -6,26 +6,26 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: leicam-build-${{ github.ref }}
+  group: nexcam-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout LEICAM configuration
+      - name: Checkout NexCam build configuration
         uses: actions/checkout@v4
 
-      - name: Checkout Fossify Camera source
+      - name: Checkout Google Jetpack Camera App
         run: |
-          git clone --depth 1 https://github.com/FossifyOrg/Camera.git upstream
+          git clone --depth 1 https://github.com/google/jetpack-camera-app.git upstream
 
-      - name: Apply LEICAM branding and package ID
+      - name: Apply NexCam identity
         run: |
-          python3 scripts/prepare-recovery.py upstream
+          python3 scripts/prepare-nexcam.py upstream
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -36,16 +36,28 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK
+      - name: Build NexCam debug APK
         working-directory: upstream
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleFossDebug
+          ./gradlew --no-daemon --stacktrace :app:assembleStableDebug
 
-      - name: Upload LEICAM Recovery APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LEICAM-Recovery-debug
-          path: upstream/app/build/outputs/apk/foss/debug/*.apk
+          name: NexCam-test-${{ github.run_number }}
+          path: upstream/app/build/outputs/apk/stable/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish test APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          TAG="nexcam-test-${{ github.run_number }}-${{ github.run_attempt }}"
+          gh release create "$TAG" "$APK" \
+            --title "NexCam Test #${{ github.run_number }}" \
+            --prerelease \
+            --notes "Automated NexCam debug test build.\n\nSource base: Google Jetpack Camera App.\nCommit: ${{ github.sha }}.\nThis is a testing build, not a production-signed release."
