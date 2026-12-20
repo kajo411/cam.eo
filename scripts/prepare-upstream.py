@@ -1273,4 +1273,43 @@ if "private fun setupLeicamTopMenu()" not in _main_source:
     _main_source = _main_source.replace(_method_anchor, _method + _method_anchor, 1)
     _main_path.write_text(_main_source, encoding="utf-8")
 
+
+# --- LEICAM spacing refinement: safe edge inset and lifted filter tray ------
+# Keep the top menu button aligned with the mode row while giving it a
+# comfortable inset from the display edge.
+_layout_path = root / "app/src/main/res/layout/activity_main.xml"
+_layout_source = _layout_path.read_text(encoding="utf-8")
+_top_id_at = _layout_source.find('android:id="@+id/leicam_top_menu_button"')
+if _top_id_at >= 0:
+    _top_end_at = _layout_source.find("/>", _top_id_at)
+    _top_xml = _layout_source[_top_id_at:_top_end_at]
+    if 'android:layout_marginStart="14dp"' not in _top_xml:
+        _top_xml = _top_xml.replace(
+            'android:layout_width="40dp"',
+            'android:layout_width="40dp"\\n        android:layout_marginStart="14dp"',
+            1
+        )
+    _layout_source = _layout_source[:_top_id_at] + _top_xml + _layout_source[_top_end_at:]
+
+# Lift the filter choices clear of the lower controls; retain their spacing
+# relative to the Filter shortcut so the tray opens as one balanced group.
+_filter_strip_at = _layout_source.find('android:id="@+id/filter_strip"')
+if _filter_strip_at >= 0:
+    _filter_strip_end = _layout_source.find("</HorizontalScrollView>", _filter_strip_at)
+    _filter_strip_xml = _layout_source[_filter_strip_at:_filter_strip_end]
+    _filter_strip_xml = _re.sub(
+        r'android:layout_marginBottom="\\d+dp"',
+        'android:layout_marginBottom="22dp"',
+        _filter_strip_xml,
+        count=1
+    )
+    _layout_source = (
+        _layout_source[:_filter_strip_at] +
+        _filter_strip_xml +
+        _layout_source[_filter_strip_end:]
+    )
+_layout_path.write_text(_layout_source, encoding="utf-8")
+
+print("LEICAM spacing refined: top menu inset 14dp, filter tray lifted 22dp.")
+
 print("LEICAM top controls collapsed into a ☉ button beside Video/Photo.");
