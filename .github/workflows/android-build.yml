@@ -19,11 +19,11 @@ jobs:
       - name: Checkout LEICAM configuration
         uses: actions/checkout@v4
 
-      - name: Checkout official Open Camera source
+      - name: Checkout Fossify Camera source
         run: |
-          git clone --depth 1 https://git.code.sf.net/p/opencamera/code upstream
+          git clone --depth 1 https://github.com/FossifyOrg/Camera.git upstream
 
-      - name: Apply LEICAM branding
+      - name: Apply LEICAM branding and package ID
         run: |
           python3 scripts/prepare-upstream.py upstream
 
@@ -40,12 +40,12 @@ jobs:
         working-directory: upstream
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon :app:assembleFossDebug
 
       - name: Upload LEICAM APK
         uses: actions/upload-artifact@v4
         with:
           name: LEICAM-debug
-          path: upstream/app/build/outputs/apk/debug/*.apk
+          path: upstream/app/build/outputs/apk/foss/debug/*.apk
           if-no-files-found: error
           retention-days: 14
