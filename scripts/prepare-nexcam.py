@@ -215,9 +215,15 @@ replace_once(
 )
 replace_once(
     capture_scaffold,
-    """        orientation: Orientation = Orientation.Horizontal
+    """    fun TopBar(
+        uiState: () -> CaptureUiState.Ready,
+        modifier: Modifier = Modifier,
+        orientation: Orientation = Orientation.Horizontal
     ) {""",
-    """        orientation: Orientation = Orientation.Horizontal,
+    """    fun TopBar(
+        uiState: () -> CaptureUiState.Ready,
+        modifier: Modifier = Modifier,
+        orientation: Orientation = Orientation.Horizontal,
         onVideoQualityClick: () -> Unit = {}
     ) {""",
     "TopBar video quality click callback",
