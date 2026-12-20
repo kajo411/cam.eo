@@ -100,7 +100,6 @@ import android.graphics.ImageDecoder
  */
 object LeicamFilterProcessor {
     fun createFilteredCopy(resolver: ContentResolver, source: Uri, preset: String): Uri? {
-        if (preset == "original") return null
 
         var decoded: Bitmap? = null
         var graded: Bitmap? = null
@@ -116,12 +115,13 @@ object LeicamFilterProcessor {
                 decoder.isMutableRequired = false
             }
 
-            val matrix = colorMatrixFor(preset) ?: return null
+            val matrix = colorMatrixFor(preset)
             graded = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                colorFilter = ColorMatrixColorFilter(matrix)
+                if (matrix != null) colorFilter = ColorMatrixColorFilter(matrix)
             }
             Canvas(graded!!).drawBitmap(decoded!!, 0f, 0f, paint)
+            denoiseChromaAndLiftShadows(graded!!)
 
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "leicam_" + preset + "_" + System.currentTimeMillis() + ".jpg")
@@ -150,6 +150,61 @@ object LeicamFilterProcessor {
             decoded?.recycle()
             graded?.recycle()
         }
+    }
+
+    // Conservative edge-aware chroma smoothing; luminance detail is retained.
+    // Also applies a gentle shadow toe lift to reduce crushed near-black tones.
+    private fun denoiseChromaAndLiftShadows(bitmap: Bitmap) {
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width < 3 || height < 3) return
+        val source = IntArray(width * height)
+        val output = IntArray(width * height)
+        bitmap.getPixels(source, 0, width, 0, 0, width, height)
+        source.copyInto(output)
+        fun y(c: Int): Int = (((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8)
+        for (row in 1 until height - 1) {
+            for (col in 1 until width - 1) {
+                val i = row * width + col
+                val center = source[i]
+                val cy = y(center)
+                var r = 0; var g = 0; var b = 0; var count = 0
+                for (dy in -1..1) for (dx in -1..1) {
+                    val p = source[i + dy * width + dx]
+                    if (kotlin.math.abs(y(p) - cy) <= 22) {
+                        r += (p shr 16) and 255
+                        g += (p shr 8) and 255
+                        b += p and 255
+                        count++
+                    }
+                }
+                if (count > 1) {
+                    val cr = (center shr 16) and 255
+                    val cg = (center shr 8) and 255
+                    val cb = center and 255
+                    // Blend only 22% toward the local edge-matched average.
+                    val nr = (cr * 78 + (r / count) * 22) / 100
+                    val ng = (cg * 78 + (g / count) * 22) / 100
+                    val nb = (cb * 78 + (b / count) * 22) / 100
+                    output[i] = (center and -0x1000000) or (nr shl 16) or (ng shl 8) or nb
+                }
+            }
+        }
+        for (i in output.indices) {
+            val c = output[i]
+            val red = (c shr 16) and 255
+            val green = (c shr 8) and 255
+            val blue = c and 255
+            val luminance = (red * 77 + green * 150 + blue * 29) shr 8
+            if (luminance < 48) {
+                val lift = ((48 - luminance) * 0.10f).toInt()
+                output[i] = (c and -0x1000000) or
+                    ((red + lift).coerceAtMost(255) shl 16) or
+                    ((green + lift).coerceAtMost(255) shl 8) or
+                    (blue + lift).coerceAtMost(255)
+            }
+        }
+        bitmap.setPixels(output, 0, width, 0, 0, width, height)
     }
 
     private fun colorMatrixFor(preset: String): ColorMatrix? {
@@ -193,7 +248,7 @@ filter_layout = '''    <HorizontalScrollView
         android:overScrollMode="never"
         android:scrollbars="none"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/camera_mode_holder"
+        app:layout_constraintBottom_toTopOf="@id/leicam_filter_toggle"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
@@ -206,6 +261,24 @@ filter_layout = '''    <HorizontalScrollView
             android:paddingStart="12dp"
             android:paddingEnd="12dp" />
     </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/leicam_filter_toggle"
+        android:layout_width="38dp"
+        android:layout_height="30dp"
+        android:layout_marginBottom="5dp"
+        android:background="@drawable/camera_button_background"
+        android:gravity="center"
+        android:text="L"
+        android:textStyle="bold"
+        android:textColor="@android:color/white"
+        android:textSize="15sp"
+        android:contentDescription="LEICAM filters"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintBottom_toTopOf="@id/camera_mode_holder"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
 '''
 if 'android:id="@+id/filter_strip"' not in layout:
@@ -288,7 +361,15 @@ if "private fun setupLeicamFilters()" not in activity:
             binding.filterOptions.addView(chip)
         }
         refreshSelection()
-        binding.filterStrip.beVisibleIf(isInPhotoMode())
+        binding.filterStrip.beGone()
+        binding.leicamFilterToggle.beVisibleIf(isInPhotoMode())
+        binding.leicamFilterToggle.setOnClickListener {
+            if (binding.filterStrip.visibility == android.view.View.VISIBLE) {
+                binding.filterStrip.beGone()
+            } else {
+                binding.filterStrip.beVisibleIf(isInPhotoMode())
+            }
+        }
     }
 
     private val Int.dp: Int
