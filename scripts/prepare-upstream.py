@@ -35,7 +35,14 @@ if not activity_file.is_file():
     raise SystemExit("MainActivity.java was not found; refusing to patch the UI.")
 
 activity = activity_file.read_text(encoding="utf-8")
-preview_match = re.search(r"(?m)^\\s*preview\\s*=\\s*new Preview\\([\\s\\S]*?\\);", activity)
+preview_start = activity.find("preview = new Preview(")
+if "setupLeicamUi();" not in activity:
+    if preview_start < 0:
+        raise SystemExit("Preview initialization point was not found; refusing to patch the UI.")
+    preview_end = activity.find(");", preview_start) + 2
+    if preview_end < 2:
+        raise SystemExit("Preview initialization terminator was not found; refusing to patch the UI.")
+    activity = activity[:preview_end] + "\n        setupLeicamUi();" + activity[preview_end:]
 if "setupLeicamUi();" not in activity:
     if preview_match is None:
         raise SystemExit("Preview initialization point was not found; refusing to patch the UI.")
