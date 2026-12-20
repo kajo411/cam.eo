@@ -1099,7 +1099,7 @@ if _capture_sizes_old in _iqm:
 # Offer only 4:3 photo sizes: the closest available mode to 12MP and the
 # highest genuine high-resolution mode at or above 40MP. No 16:9 option.
 import re as _re
-_supported_pattern = r"    fun getSupportedResolutions\\(cameraSelector: CameraSelector\\): List<MySize> \\{[\\s\\S]*?\\n    \\}\\n\\n    private fun getFullScreenResolution"
+_supported_pattern = r"    fun getSupportedResolutions\(cameraSelector: CameraSelector\): List<MySize> \{[\s\S]*?\n    \}\n\n    private fun getFullScreenResolution"
 _supported_replacement = '''    fun getSupportedResolutions(cameraSelector: CameraSelector): List<MySize> {
         val fourByThreeSizes = imageQualities
             .filter { it.camSelector == cameraSelector }
@@ -1183,8 +1183,8 @@ _main_path.write_text(_main_source, encoding="utf-8")
 _layout_path = root / "app/src/main/res/layout/activity_main.xml"
 _layout_source = _layout_path.read_text(encoding="utf-8")
 _layout_source = _re.sub(
-    r'(android:id="@\\+id/leicam_zoom_controls"[\\s\\S]*?android:layout_marginBottom=")6dp(")',
-    r'\\g<1>16dp\\2',
+    r'(android:id="@\+id/leicam_zoom_controls"[\s\S]*?android:layout_marginBottom=")6dp(")',
+    r'\g<1>16dp\2',
     _layout_source,
     count=1
 )
@@ -1198,7 +1198,7 @@ if _filter_id_at >= 0:
     _filter_xml = _filter_xml.replace('android:textColor="@android:color/white"', 'android:textColor="#FFFF5252"')
     _filter_xml = _filter_xml.replace('android:textSize="15sp"', 'android:textSize="10sp"')
     if 'android:textStyle="bold"' not in _filter_xml:
-        _filter_xml += '\\n        android:textStyle="bold"'
+        _filter_xml += '\n        android:textStyle="bold"'
     _layout_source = _layout_source[:_filter_id_at] + _filter_xml + _layout_source[_filter_end_at:]
 _layout_path.write_text(_layout_source, encoding="utf-8")
 
