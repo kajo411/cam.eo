@@ -1,5 +1,10 @@
 # NexCam
 
+<p align="center">
+  <img src="assets/nexcam-icon.svg" alt="NexCam app icon" width="160" />
+</p>
+
+
 **An Android computational photography camera project targeting POCO X8 Pro (Klee).**
 
 NexCam is an independent camera app project based on Google's [Jetpack Camera App](https://github.com/google/jetpack-camera-app), a CameraX, Kotlin and Jetpack Compose reference camera application.
