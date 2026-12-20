@@ -1074,3 +1074,132 @@ layout = layout[:toggle_start] + toggle_xml + layout[toggle_end:]
 layout_file.write_text(layout, encoding="utf-8")
 
 print("LEICAM Settings: persistent 4:3 / 16:9 photo aspect ratio; filter shortcut moved to lower-right.")
+
+
+# --- LEICAM 12MP / 50MP 4:3 capture selector and final UI polish -------------
+from pathlib import Path as _Path
+
+_iqm_path = root / "app/src/main/kotlin/org/fossify/camera/helpers/ImageQualityManager.kt"
+_iqm = _iqm_path.read_text(encoding="utf-8")
+
+# Include Camera2 high-resolution JPEG outputs regardless of the upstream
+# latency preference, so a sensor's full-resolution still mode can be offered.
+_capture_sizes_old = '''                        val imageSizes = if (activity.config.captureMode == CaptureMode.MAXIMIZE_QUALITY) {
+                            standardImageSizes + configMap.getHighResolutionOutputSizes(ImageFormat.JPEG)
+                                .map { MySize(it.width, it.height) }
+                        } else {
+                            standardImageSizes
+                        }'''
+_capture_sizes_new = '''                        val imageSizes = standardImageSizes +
+                            configMap.getHighResolutionOutputSizes(ImageFormat.JPEG)
+                                .map { MySize(it.width, it.height) }'''
+if _capture_sizes_old in _iqm:
+    _iqm = _iqm.replace(_capture_sizes_old, _capture_sizes_new, 1)
+
+# Offer only 4:3 photo sizes: the closest available mode to 12MP and the
+# highest genuine high-resolution mode at or above 40MP. No 16:9 option.
+import re as _re
+_supported_pattern = r"    fun getSupportedResolutions\\(cameraSelector: CameraSelector\\): List<MySize> \\{[\\s\\S]*?\\n    \\}\\n\\n    private fun getFullScreenResolution"
+_supported_replacement = '''    fun getSupportedResolutions(cameraSelector: CameraSelector): List<MySize> {
+        val fourByThreeSizes = imageQualities
+            .filter { it.camSelector == cameraSelector }
+            .flatMap { it.qualities }
+            .filter {
+                kotlin.math.abs(it.width.toFloat() / it.height.toFloat() - 4f / 3f) < 0.02f
+            }
+            .distinctBy { it.pixels }
+
+        val twelveMp = fourByThreeSizes.minByOrNull {
+            kotlin.math.abs(it.pixels - 12_000_000)
+        }
+        val fiftyMp = fourByThreeSizes
+            .filter { it.pixels >= 40_000_000 }
+            .maxByOrNull { it.pixels }
+
+        return listOfNotNull(twelveMp, fiftyMp).distinctBy { it.pixels }
+    }
+
+    private fun getFullScreenResolution'''
+_iqm, _iqm_count = _re.subn(_supported_pattern, _supported_replacement, _iqm, count=1)
+if _iqm_count != 1:
+    raise SystemExit("Could not install LEICAM 12MP/50MP resolution list.")
+_iqm_path.write_text(_iqm, encoding="utf-8")
+
+# Give the two 4:3 modes stable, distinct IDs for the resolution selector.
+_ids_path = root / "app/src/main/res/values/leicam_ids.xml"
+_ids_path.write_text('''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="leicam_photo_12mp" type="id" />
+    <item name="leicam_photo_50mp" type="id" />
+</resources>
+''', encoding="utf-8")
+
+_size_path = root / "app/src/main/kotlin/org/fossify/camera/models/MySize.kt"
+_size = _size_path.read_text(encoding="utf-8")
+_old_button_ids = '''    fun getButtonId(): Int = when {
+        isFullScreen -> R.id.photo_full
+        isSixteenToNine() -> R.id.photo_16x9
+        isFourToThree() -> R.id.photo_4x3
+        isSquare() -> R.id.photo_1x1
+        else -> throw UnsupportedOperationException("This size $this is not supported")
+    }'''
+_new_button_ids = '''    fun getButtonId(): Int = when {
+        isFullScreen -> R.id.photo_full
+        isFourToThree() && pixels < 20_000_000 -> R.id.leicam_photo_12mp
+        isFourToThree() -> R.id.leicam_photo_50mp
+        isSixteenToNine() -> R.id.photo_16x9
+        isSquare() -> R.id.photo_1x1
+        else -> throw UnsupportedOperationException("This size $this is not supported")
+    }'''
+if _old_button_ids not in _size:
+    raise SystemExit("MySize.getButtonId anchor missing.")
+_size = _size.replace(_old_button_ids, _new_button_ids, 1)
+_size_path.write_text(_size, encoding="utf-8")
+
+# Two available choices should open the selector instead of cycling silently.
+_preview_path = root / "app/src/main/kotlin/org/fossify/camera/implementations/CameraXPreview.kt"
+_preview_source = _preview_path.read_text(encoding="utf-8")
+if "if (resolutions.size > 2)" in _preview_source:
+    _preview_source = _preview_source.replace("if (resolutions.size > 2)", "if (resolutions.size > 1)", 1)
+_preview_path.write_text(_preview_source, encoding="utf-8")
+
+# Show explicit 12MP / 50MP labels rather than indistinguishable aspect icons.
+_main_path = root / "app/src/main/kotlin/org/fossify/camera/activities/MainActivity.kt"
+_main_source = _main_path.read_text(encoding="utf-8")
+_old_create_button = '''            setShadowIcon(resolutionOption.imageDrawableResId)
+            id = resolutionOption.buttonViewId'''
+_new_create_button = '''            id = resolutionOption.buttonViewId
+            if (id == R.id.leicam_photo_12mp || id == R.id.leicam_photo_50mp) {
+                text = if (id == R.id.leicam_photo_12mp) "12MP" else "50MP"
+                icon = null
+            } else {
+                setShadowIcon(resolutionOption.imageDrawableResId)
+            }'''
+if _old_create_button in _main_source:
+    _main_source = _main_source.replace(_old_create_button, _new_create_button, 1)
+_main_path.write_text(_main_source, encoding="utf-8")
+
+# Raise the zoom choice row slightly to prevent collisions with the shutter area.
+_layout_path = root / "app/src/main/res/layout/activity_main.xml"
+_layout_source = _layout_path.read_text(encoding="utf-8")
+_layout_source = _re.sub(
+    r'(android:id="@\\+id/leicam_zoom_controls"[\\s\\S]*?android:layout_marginBottom=")6dp(")',
+    r'\\g<1>16dp\\2',
+    _layout_source,
+    count=1
+)
+# The filter shortcut is a compact red-accented text button, not the old "L".
+_filter_id_at = _layout_source.find('android:id="@+id/leicam_filter_toggle"')
+if _filter_id_at >= 0:
+    _filter_end_at = _layout_source.find("/>", _filter_id_at)
+    _filter_xml = _layout_source[_filter_id_at:_filter_end_at]
+    _filter_xml = _filter_xml.replace('android:layout_width="38dp"', 'android:layout_width="50dp"')
+    _filter_xml = _filter_xml.replace('android:text="L"', 'android:text="Filter"')
+    _filter_xml = _filter_xml.replace('android:textColor="@android:color/white"', 'android:textColor="#FFFF5252"')
+    _filter_xml = _filter_xml.replace('android:textSize="15sp"', 'android:textSize="10sp"')
+    if 'android:textStyle="bold"' not in _filter_xml:
+        _filter_xml += '\\n        android:textStyle="bold"'
+    _layout_source = _layout_source[:_filter_id_at] + _filter_xml + _layout_source[_filter_end_at:]
+_layout_path.write_text(_layout_source, encoding="utf-8")
+
+print("LEICAM final selector: 4:3 only, real supported 12MP/50MP modes, raised zoom controls, red Filter label.")
