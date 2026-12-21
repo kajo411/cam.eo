@@ -670,16 +670,16 @@ res = root / "app/src/main/res"
 <resources><color name="nexcam_icon_background">#202124</color></resources>
 ''')
 # Use the exact generated NexCam artwork committed in this repository.
-icon_url = "https://raw.githubusercontent.com/kajo411/nexcam/main/assets/nexcam-white-red-dot.jpg"
-icon_png = res / "drawable-nodpi/nexcam_launcher.jpg"
+icon_url = "https://raw.githubusercontent.com/kajo411/nexcam/main/assets/nexcam-white-lens.png"
+icon_png = res / "drawable-nodpi/nexcam_launcher.png"
 icon_png.parent.mkdir(parents=True, exist_ok=True)
 try:
     with urllib.request.urlopen(icon_url, timeout=30) as response:
         icon_bytes = response.read()
 except Exception as error:
     raise SystemExit(f"Could not download the official NexCam launcher artwork: {error}")
-if not icon_bytes.startswith(b"\xff\xd8\xff"):
-    raise SystemExit("Official NexCam launcher artwork is not a valid JPEG")
+if not icon_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+    raise SystemExit("Classic NexCam launcher artwork is not a valid PNG")
 icon_png.write_bytes(icon_bytes)
 (res / "mipmap-anydpi-v26/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -690,7 +690,7 @@ icon_png.write_bytes(icon_bytes)
 # Provide a real bitmap mipmap for Android versions below API 26.
 # Keep the adaptive icon XML for API 26+ and avoid an XML-only legacy mipmap,
 # which some launchers fail to resolve consistently.
-legacy_icon = res / "mipmap-nodpi/nexcam_launcher.jpg"
+legacy_icon = res / "mipmap-nodpi/nexcam_launcher.png"
 legacy_icon.parent.mkdir(parents=True, exist_ok=True)
 legacy_icon.write_bytes(icon_bytes)
 print("Prepared NexCam adaptive icon and legacy bitmap launcher resources.")
