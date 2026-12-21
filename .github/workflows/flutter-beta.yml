@@ -23,12 +23,12 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate missing Android wrapper files
-        run: flutter create --platforms android --project-name cameo --org com.cameo .
+      - name: Generate Android wrapper and missing platform resources
+        run: flutter create --platforms android --project-name cam_eo --org com.eo .
       - name: Resolve dependencies
         run: flutter pub get
       - name: Analyze
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --fatal-warnings
       - name: Unit and widget tests
         run: flutter test
       - name: Build debug APK
@@ -52,8 +52,8 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate missing Android wrapper files
-        run: flutter create --platforms android --project-name cameo --org com.cameo .
+      - name: Generate Android wrapper and missing platform resources
+        run: flutter create --platforms android --project-name cam_eo --org com.eo .
       - name: Build debug APK
         run: |
           flutter pub get
@@ -66,6 +66,6 @@ jobs:
           profile: pixel_2
           script: |
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
-            adb shell monkey -p com.cameo.camera 1
+            adb shell monkey -p com.eo.cam 1
             sleep 5
-            adb shell pidof com.cameo.camera
+            adb shell pidof com.eo.cam

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.cameo.camera"
+    namespace = "com.eo.cam"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.cameo.camera"
+        applicationId = "com.eo.cam"
         minSdk = 24
         targetSdk = 35
         versionCode = flutter.versionCode
