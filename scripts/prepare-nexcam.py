@@ -642,7 +642,7 @@ uploaded_icon = repo_root / "file_000000000b608211b7d1505791f875a5.png"
 if not uploaded_icon.is_file():
     raise SystemExit(f"Required uploaded NexCam icon is missing from the repository: {uploaded_icon}")
 icon_bytes = uploaded_icon.read_bytes()
-if not icon_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+if not icon_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
     raise SystemExit("The requested repository launcher icon is not a valid PNG")
 
 manifest = root / "app/src/main/AndroidManifest.xml"
