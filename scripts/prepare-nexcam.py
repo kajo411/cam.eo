@@ -2194,8 +2194,14 @@ import androidx.compose.ui.graphics.Color""",
 )
 replace_once(
     settings_screen,
-    """.background(color = MaterialTheme.colorScheme.background)""",
-    """.background(color = Color(0xFF090909))""",
+    """                            modifier = pageSemantics
+                                .fillMaxSize()
+                                .background(color = MaterialTheme.colorScheme.background)
+                                .verticalScroll(settingsScrollState)""",
+    """                            modifier = pageSemantics
+                                .fillMaxSize()
+                                .background(color = Color(0xFF090909))
+                                .verticalScroll(settingsScrollState)""",
     "cam.eo dark settings canvas"
 )
 
