@@ -1270,6 +1270,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -1283,7 +1285,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.dp""",
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp""",
     "camera filter selector Compose imports",
 )
 replace_once(
@@ -1371,17 +1374,19 @@ replace_once(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 112.dp)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 124.dp)
                         .horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Button(
+                        modifier = Modifier.height(34.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                         onClick = {
                             nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             showNexCamFilters = !showNexCamFilters
                         }
                     ) {
-                        Text(if (showNexCamFilters) "CLOSE FILTERS" else "FILTER")
+                        Text("FILTER", fontSize = 11.sp)
                     }
                     if (showNexCamFilters) {
                         NexCamLiveFilter.values().forEach { filter ->
@@ -1668,7 +1673,7 @@ replace_once(
 
 (root / "core/camera/portrait/src/main/res/values").mkdir(parents=True, exist_ok=True)
 (root / "core/camera/portrait/src/main/res/values/strings.xml").write_text(
-    '<resources><string name="capture_mode_portrait">PORTRAIT · f/4.0</string></resources>\n'
+    '<resources><string name="capture_mode_portrait">PORTRAIT</string></resources>\n'
 )
 (root / "core/camera/portrait/build.gradle.kts").write_text("""plugins {
     alias(libs.plugins.android.library)
@@ -1766,4 +1771,4 @@ internal object PortraitCaptureSubModeModule {
 
 replace_once(settings, 'include(":core:camera:auto:auto-di")', 'include(":core:camera:auto:auto-di")\ninclude(":core:camera:portrait")\ninclude(":core:camera:portrait:portrait-di")', "register Portrait CameraX Bokeh modules")
 replace_once(gradle, 'implementation(project(":core:camera:auto:auto-di"))', 'implementation(project(":core:camera:auto:auto-di"))\n    implementation(project(":core:camera:portrait:portrait-di"))', "wire Portrait Bokeh sub-mode into app")
-print("Prepared NexCam: Portrait f/4.0 CameraX Bokeh mode (only exposed on supported cameras).")
+print("Prepared NexCam: Portrait CameraX Bokeh mode (only exposed on supported cameras).")
