@@ -12,18 +12,18 @@
 
 **NexCam** is an Android camera app based on Google's Jetpack Camera App and CameraX.
 
-NexCam is designed to run on a wide range of Android devices, not just one brand or model.
+NexCam targets Android 15 (API 35) and newer.
 
 ## Compatibility
 
-- Minimum requirement: **Android 7.0 (API 24)**.
-- Installs on Android devices that meet the minimum requirement.
+- Minimum requirement: **Android 15 (API 35)**.
+- Live camera filters use Android's hardware-composited RenderEffect pipeline.
 - Camera features depend on each device's sensor, Camera HAL, encoder, and firmware.
 - UHD/4K, EIS, and OIS are available only when supported by the device. Results may vary between devices.
 
 ## Photo filters
 
-The post-capture photo editor includes **OFF**, **NAT**, **VIV**, and **HCNAT** looks. Saving a filtered image creates a separate JPEG copy in the camera gallery; the original capture is kept unchanged. Video files are not modified by photo filters.
+The camera screen includes **OFF**, **NAT**, **VIV**, and **HCNAT** live viewfinder filters. The post-capture photo editor also includes these looks. Saving a filtered image creates a separate JPEG copy in the camera gallery; the original capture is kept unchanged. Video files are not modified by photo filters.
 
 ## Download
 

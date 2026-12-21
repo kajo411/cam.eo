@@ -1163,3 +1163,221 @@ replace_once(
     """NexCamPhotoFilter.values().forEach { filter ->""",
     "use Kotlin-version-compatible filter enum iteration",
 )
+
+
+# NexCam live viewfinder filters (Android 15+).
+live_filter = root / "ui/components/capture/src/main/java/com/google/jetpackcamera/ui/components/capture/NexCamLiveFilter.kt"
+live_filter.write_text("""package com.google.jetpackcamera.ui.components.capture
+
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.RenderEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+
+enum class NexCamLiveFilter(val label: String) {
+    OFF("OFF"),
+    NAT("NAT"),
+    VIV("VIV"),
+    HCNAT("HCNAT");
+
+    fun renderEffect(): RenderEffect? {
+        if (this == OFF) return null
+        val matrix = ColorMatrix()
+        when (this) {
+            OFF -> return null
+            NAT -> {
+                matrix.setSaturation(0.92f)
+                matrix.postConcat(ColorMatrix(floatArrayOf(
+                    1.04f, 0f, 0f, 0f, 2f,
+                    0f, 1.04f, 0f, 0f, 2f,
+                    0f, 0f, 1.04f, 0f, 2f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
+            VIV -> {
+                matrix.setSaturation(1.28f)
+                matrix.postConcat(ColorMatrix(floatArrayOf(
+                    1.08f, 0f, 0f, 0f, 0f,
+                    0f, 1.08f, 0f, 0f, 0f,
+                    0f, 0f, 1.08f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
+            HCNAT -> {
+                matrix.setSaturation(0.88f)
+                matrix.postConcat(ColorMatrix(floatArrayOf(
+                    1.18f, 0f, 0f, 0f, -12f,
+                    0f, 1.18f, 0f, 0f, -12f,
+                    0f, 0f, 1.18f, 0f, -12f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
+        }
+        return RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(matrix))
+    }
+}
+
+val LocalNexCamLiveFilter = staticCompositionLocalOf { NexCamLiveFilter.OFF }
+""")
+
+replace_once(
+    gradle,
+    'applicationId = "com.nexcam.camera"',
+    'applicationId = "com.nexcam.camera"\n        minSdk = 35',
+    "set NexCam minimum Android version to 15",
+)
+replace_once(gradle, "minSdk = libs.versions.minSdk.get().toInt()", "", "remove upstream minimum SDK override")
+
+replace_once(
+    preview_components,
+    """import androidx.compose.ui.graphics.graphicsLayer""",
+    """import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asComposeRenderEffect""",
+    "Compose RenderEffect conversion import",
+)
+replace_once(
+    preview_components,
+    """    val aspectRatio =
+        (previewDisplayUiState.aspectRatioUiState as? AspectRatioUiState.Available)""",
+    """    val liveFilterEffect = LocalNexCamLiveFilter.current.renderEffect()?.asComposeRenderEffect()
+    val aspectRatio =
+        (previewDisplayUiState.aspectRatioUiState as? AspectRatioUiState.Available)""",
+    "read selected NexCam live filter effect",
+)
+replace_once(
+    preview_components,
+    """.blur(transitionBlur.value.dp)
+                            .onSizeChanged { viewfinderSize = it }""",
+    """.blur(transitionBlur.value.dp)
+                            .graphicsLayer { renderEffect = liveFilterEffect }
+                            .onSizeChanged { viewfinderSize = it }""",
+    "apply selected color filter to live camera viewfinder",
+)
+
+replace_once(
+    preview_screen,
+    """import androidx.compose.runtime.Composable""",
+    """import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp""",
+    "camera filter selector Compose imports",
+)
+replace_once(
+    preview_screen,
+    """import com.google.jetpackcamera.ui.components.capture.CaptureScaffoldDefaults""",
+    """import com.google.jetpackcamera.ui.components.capture.CaptureScaffoldDefaults
+import com.google.jetpackcamera.ui.components.capture.LocalNexCamLiveFilter
+import com.google.jetpackcamera.ui.components.capture.NexCamLiveFilter""",
+    "camera filter selector imports",
+)
+replace_once(
+    preview_screen,
+    """    CaptureScaffold(
+        captureUiState = readyStateProvider,""",
+    """    var selectedNexCamFilter by remember { mutableStateOf(NexCamLiveFilter.OFF) }
+    CompositionLocalProvider(LocalNexCamLiveFilter provides selectedNexCamFilter) {
+    CaptureScaffold(
+        captureUiState = readyStateProvider,""",
+    "provide active NexCam filter to camera viewfinder",
+)
+replace_once(
+    preview_screen,
+    """        overlay = { slotModifier ->
+            if (currentDebugUiState is DebugUiState.Enabled) {
+                DebugOverlay(
+                    modifier = slotModifier,
+                    onChangeZoomRatio = { ratio ->
+                        setAbsoluteZoom(ratio, LensToZoom.PRIMARY)
+                    },
+                    debugUiState = currentDebugUiState,
+                    {
+                        val currentAudioState = audioState.value
+                        AmplitudeToggleButton(
+                            audioUiState = currentAudioState,
+                            onToggleAudio = {
+                                viewModel.captureController.setAudioEnabled(
+                                    currentAudioState !is AudioUiState.Enabled.On
+                                )
+                            }
+                        )
+                    },
+                    {
+                        PauseResumeToggleButton(
+                            onSetPause = viewModel.captureController::setPaused,
+                            currentRecordingStateProvider = { videoRecordingState.value }
+                        )
+                    },
+                    debugController = debugController
+                )
+            }
+        }
+    )
+}""",
+    """        overlay = { slotModifier ->
+            Box(modifier = slotModifier.fillMaxSize()) {
+                if (currentDebugUiState is DebugUiState.Enabled) {
+                    DebugOverlay(
+                        modifier = slotModifier,
+                        onChangeZoomRatio = { ratio ->
+                            setAbsoluteZoom(ratio, LensToZoom.PRIMARY)
+                        },
+                        debugUiState = currentDebugUiState,
+                        {
+                            val currentAudioState = audioState.value
+                            AmplitudeToggleButton(
+                                audioUiState = currentAudioState,
+                                onToggleAudio = {
+                                    viewModel.captureController.setAudioEnabled(
+                                        currentAudioState !is AudioUiState.Enabled.On
+                                    )
+                                }
+                            )
+                        },
+                        {
+                            PauseResumeToggleButton(
+                                onSetPause = viewModel.captureController::setPaused,
+                                currentRecordingStateProvider = { videoRecordingState.value }
+                            )
+                        },
+                        debugController = debugController
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 16.dp, end = 16.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("FILTER", modifier = Modifier.padding(end = 6.dp))
+                    NexCamLiveFilter.values().forEach { filter ->
+                        FilterChip(
+                            selected = selectedNexCamFilter == filter,
+                            onClick = { selectedNexCamFilter = filter },
+                            label = { Text(filter.label) },
+                            modifier = Modifier.padding(horizontal = 3.dp)
+                        )
+                    }
+                }
+            }
+        }
+    )
+    }
+}""",
+    "render OFF NAT VIV HCNAT selector on camera screen",
+)
+
+print("Prepared NexCam: Android 15 minimum and live viewfinder filters OFF/NAT/VIV/HCNAT.")
