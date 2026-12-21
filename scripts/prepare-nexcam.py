@@ -1287,6 +1287,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
@@ -1422,21 +1423,24 @@ replace_once(
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
+                                .fillMaxWidth(0.72f)
                                 .offset(y = (-38).dp)
                                 .horizontalScroll(nexCamFilterScrollState)
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             NexCamLiveFilter.values().forEach { filter ->
                                 Text(
                                     text = filter.label,
                                     modifier = Modifier
+                                        .width(84.dp)
                                         .clickable {
                                             nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             selectedNexCamFilter = filter
                                             showNexCamFilters = false
                                         }
-                                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                                        .padding(vertical = 8.dp),
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     fontSize = 12.sp,
                                     color = if (selectedNexCamFilter == filter) {
                                         Color.Red
