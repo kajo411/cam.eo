@@ -1318,7 +1318,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.weight""",
+""",
     "camera filter selector Compose imports",
 )
 replace_once(
