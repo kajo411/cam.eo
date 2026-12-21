@@ -658,7 +658,7 @@ replace_once(
     """                    showGrid = controlsVisible
                 )""",
     """                    showGrid = controlsVisible,
-                    transitionKey = "\${activeCaptureMode.value}:\${(flipLensState.value as? FlipLensUiState.Available)?.selectedLensFacing}"
+                    transitionKey = "${activeCaptureMode.value}:${(flipLensState.value as? FlipLensUiState.Available)?.selectedLensFacing}"
                 )""",
     "pass Photo/Video and front/rear transition key to viewfinder",
 )
