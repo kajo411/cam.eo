@@ -39,7 +39,7 @@ Requirements: Git, Python 3, and JDK 17 or newer.
 git clone https://github.com/kajo411/cam.eo.git
 cd cam.eo
 git clone --depth 1 https://github.com/google/jetpack-camera-app.git upstream
-python3 scripts/prepare-cam.eo.py upstream
+python3 scripts/prepare-nexcam.py upstream
 cd upstream
 chmod +x gradlew
 ./gradlew --no-daemon :app:assembleStableDebug
