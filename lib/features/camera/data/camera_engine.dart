@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Offset;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -420,6 +419,8 @@ class CameraEngine extends ChangeNotifier {
 
   Future<void> capture() async {
     if (!ready || busy || recording) return;
+    busy = true;
+    notifyListeners();
     if (timerSeconds > 0 && mode != CameraMode.pro) {
       countdown = timerSeconds;
       notifyListeners();
@@ -429,11 +430,15 @@ class CameraEngine extends ChangeNotifier {
         notifyListeners();
       }
     }
-    if (_disposed) return;
-    busy = true;
+    if (_disposed) {
+      busy = false;
+      return;
+    }
     await _stopHistogramStream();
-    if (shutterSoundEnabled) await SystemSound.play(SystemSoundType.click);
-    await HapticFeedback.lightImpact();
+    try {
+      if (shutterSoundEnabled) await SystemSound.play(SystemSoundType.click);
+      await HapticFeedback.lightImpact();
+    } catch (_) {}
     notifyListeners();
     try {
       if (mode == CameraMode.video) {
@@ -631,7 +636,7 @@ class CameraEngine extends ChangeNotifier {
     _disposed = true;
     controller?.removeListener(_onCameraChanged);
     unawaited(controller?.dispose());
-    unawaited(_camera2.stopProPreview());
+    if (proTextureId != null) unawaited(_camera2.stopProPreview());
     controller = null;
     super.dispose();
   }

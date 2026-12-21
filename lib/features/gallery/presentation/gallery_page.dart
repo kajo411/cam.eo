@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:exif/exif.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -81,13 +80,13 @@ class _GalleryPageState extends State<GalleryPage> {
                           children: [
                             if (video || raw)
                               ColoredBox(
-                                color: Color(0xFF202020),
+                                color: const Color(0xFF202020),
                                 child: Icon(raw ? Icons.raw_on : Icons.play_circle_outline, size: 38),
                               )
                             else
                               Image.file(file, fit: BoxFit.cover),
                             if (video || raw)
-                              const Align(
+                              Align(
                                 alignment: Alignment.bottomRight,
                                 child: Padding(
                                   padding: EdgeInsets.all(6),

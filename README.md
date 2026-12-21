@@ -29,6 +29,7 @@ cam.eo is an independent Android camera application built with Flutter 3.x and D
 Requirements: Flutter stable, Android SDK, and JDK 17.
 
 ```bash
+flutter create --platforms android --project-name cam_eo --org com.eo .
 flutter pub get
 flutter analyze --fatal-warnings
 flutter test
