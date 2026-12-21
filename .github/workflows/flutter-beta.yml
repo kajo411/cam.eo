@@ -1,0 +1,71 @@
+name: cam.eo Flutter Beta Build
+
+on:
+  push:
+    branches: [cam-eo/flutter-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cameo-flutter-beta-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate missing Android wrapper files
+        run: flutter create --platforms android --project-name cameo --org com.cameo .
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Unit and widget tests
+        run: flutter test
+      - name: Build debug APK
+        run: flutter build apk --debug
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cam.eo-flutter-beta-${{ github.run_number }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  emulator-smoke:
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate missing Android wrapper files
+        run: flutter create --platforms android --project-name cameo --org com.cameo .
+      - name: Build debug APK
+        run: |
+          flutter pub get
+          flutter build apk --debug
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb shell monkey -p com.cameo.camera 1
+            sleep 5
+            adb shell pidof com.cameo.camera

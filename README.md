@@ -1,96 +1,42 @@
 # cam.eo
 
-<p align="center">
-  <img src=file_000000000b608211b7d1505791f875a5.png width="144" />
-</p>
+**cam.eo** is an independent Android camera project. This branch begins the migration from the original Kotlin/CameraX application to Flutter.
 
-<p align="center">
-  <a href="https://github.com/kajo411/cam.eo/actions/workflows/android-build.yml">
-    <img src="https://github.com/kajo411/cam.eo/actions/workflows/android-build.yml/badge.svg?branch=main" alt="cam.eo Android build status" />
-  </a>
-</p>
+## Flutter migration
 
-**cam.eo** is an Android camera app based on Google's Jetpack Camera App and CameraX.
+Branch: `cam-eo/flutter-migration`
 
-cam.eo targets Android 15 (API 35) and newer.
+The migration is deliberately staged. The first Flutter foundation includes:
 
-## Xiaomi × Leica UX redesign progress
+- A full-screen camera preview using the Flutter camera plugin.
+- Photo capture and video recording controls.
+- Front/rear camera switching.
+- Device-reported zoom range and selectable zoom stops.
+- Flash auto/off control.
+- Basic app lifecycle handling.
+- A dark camera interface with a restrained Leica-inspired accent.
 
-**Current estimated progress: 25% — Beta**
+This is an early migration foundation, **not feature parity** with the previous Android application. Gallery integration, persistent media saving, advanced camera controls, exposure/focus controls, camera capability discovery, photographic looks, portrait/night/document modes, settings, transitions, and the complete Xiaomi × Leica-inspired interface remain planned work.
 
-The goal is to bring cam.eo as close as practical to the overall Xiaomi × Leica camera experience: visual hierarchy, layout, proportions, camera controls, shooting workflow, feedback, and responsive behavior. This is a product-design target, not a claim of affiliation or permission to copy proprietary assets. Progress is an implementation estimate, not a pixel-similarity measurement.
+## Build and test
 
-### Implemented so far
-
-- Leica-inspired visual identity and cam.eo wordmark in the camera interface.
-- Refined top-bar status indicators and dark glass-style LOOKS/HDR controls.
-- Custom zoom selector with Xiaomi/Leica-inspired focal-length stops.
-- Existing camera capture and device-dependent features remain based on CameraX and the upstream app.
-
-### Remaining redesign work
-
-- Rework the complete top toolbar hierarchy, spacing, and control proportions.
-- Refine viewfinder overlays, exposure feedback, and status indicators.
-- Finish zoom-selector geometry, lens switching, and interaction feedback.
-- Redesign shutter, gallery, and camera-switch controls as a coherent bottom control group.
-- Rework camera-mode carousel, spacing, and transitions.
-- Design and implement the quick-settings panel and its controls.
-- Expand and refine Leica-inspired photographic styles and shooting options.
-- Verify portrait/landscape layouts, screen sizes, accessibility, and device fallbacks.
-- Visually inspect the running app and iterate against reliable Xiaomi camera references.
-
-### Progress milestones
-
-Progress is recorded here whenever the implementation reaches the next 10% milestone. Each update must reflect changes that have actually landed in the repository; do not increase the percentage for plans alone.
-
-| Milestone | Status |
-| --- | --- |
-| 10% | Achieved |
-| 20% | Achieved |
-| 30% | Pending |
-| 40% | Pending |
-| 50% | Pending |
-| 60% | Pending |
-| 70% | Pending |
-| 80% | Pending |
-| 90% | Pending |
-| 100% | Pending — final design and interaction review |
-
-**Release policy:** cam.eo remains in Beta throughout this redesign. Stable must not be promoted until the project owner explicitly approves it.
-
-## Compatibility
-
-- Minimum requirement: **Android 15 (API 35)**.
-- Live camera filters use Android's hardware-composited RenderEffect pipeline.
-- Camera features depend on each device's sensor, Camera HAL, encoder, and firmware.
-- UHD/4K, EIS, and OIS are available only when supported by the device. Results may vary between devices.
-
-## Photo filters
-
-The camera screen includes **OFF**, **NAT**, **VIV**, and **BWHC** live viewfinder filters. BWHC applies a monochrome black-and-white look with strong contrast in both the live viewfinder and post-capture editor. Saving a filtered image creates a separate JPEG copy in the camera gallery; the original capture is kept unchanged. Video files are not modified by photo filters.
-
-## Download
-
-Visit [cam.eo Releases](https://github.com/kajo411/cam.eo/releases), choose the latest build, and download the APK.
-
-Beta builds are intended for testing. If prompted, allow installation from a trusted source in your Android settings.
-
-## Build from source
-
-Requirements: Git, Python 3, and JDK 17 or newer.
+Requirements: Flutter stable, Android SDK, and JDK 17.
 
 ```bash
-git clone https://github.com/kajo411/cam.eo.git
-cd cam.eo
-git clone --depth 1 https://github.com/google/jetpack-camera-app.git upstream
-python3 scripts/prepare-nexcam.py upstream
-cd upstream
-chmod +x gradlew
-./gradlew --no-daemon :app:assembleStableDebug
+flutter pub get
+flutter analyze --fatal-infos
+flutter test
+flutter build apk --debug
 ```
 
-The APK is generated in `upstream/app/build/outputs/apk/stable/debug/`.
+The debug APK is produced at `build/app/outputs/flutter-apk/app-debug.apk`.
 
-## Credits and license
+The dedicated Flutter workflow runs analysis, widget tests, an Android debug build, and an emulator install/launch smoke test. Its test APK is retained as a short-lived GitHub Actions artifact while the migration is being validated.
 
-cam.eo is an independent project based on Google's [Jetpack Camera App](https://github.com/google/jetpack-camera-app), licensed under Apache License 2.0. cam.eo is not affiliated with Google, Xiaomi, or POCO.
+## Release policy
+
+This branch is experimental Beta work. The existing `main` branch and its Android build/release workflow remain untouched during migration. No Stable release should be created without explicit project-owner approval.
+
+## Design direction
+
+The visual and interaction target is an original implementation inspired by the broad Xiaomi × Leica camera experience. It does not copy proprietary assets or imply affiliation with Xiaomi, Leica, Google, or POCO.
