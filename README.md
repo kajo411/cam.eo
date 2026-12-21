@@ -1,7 +1,7 @@
 # NexCam
 
 <p align="center">
-  <img src="assets/nexcam-icon.svg?v=white-lens-red-dot-1" alt="NexCam Classic Lens app icon" width="144" />
+  <img src="assets/nexcam-white-lens.png" alt="NexCam White Lens app icon" width="144" />
 </p>
 
 <p align="center">
