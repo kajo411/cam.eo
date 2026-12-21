@@ -136,3 +136,12 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - If the HAL does not expose a compatible UHD stream, recording should fail visibly rather than silently downgrade. This is not yet proof that the target POCO firmware exposes a compatible 4K stream; the resulting file must still be checked for 3840×2160 on the real device.
 - Release-note template was simplified in commit `61b90c43` to list only the actual UHD fallback behavior change; build/emulator status was removed from the changelog.
 - Build for the strict UHD change: https://github.com/kajo411/nexcam/actions/runs/50712900096 (in progress at last check). A second build for the updated release-note template was queued: https://github.com/kajo411/nexcam/actions/runs/50712923624.
+
+
+## Photo filter implementation — 21 December 2026
+- User requested continuing with the photo filter feature. Previously agreed filter labels: OFF, NAT, VIV, HCNAT; filters must affect saved photos, not just a camera preview.
+- Added a post-capture photo filter selector with four color looks. Filtered photos are saved as a separate JPEG copy in MediaStore; the original capture remains unchanged. Video media is not filtered.
+- Implementation lives in `scripts/prepare-nexcam.py` and generates `NexCamPhotoFilter.kt`, the post-capture filter controls, preview rendering, and filtered-copy save path.
+- Commits: `f1b1ddf` (initial filter controls), `3de8779` (save pipeline), `35a8aea` (preview rendering optimization), `ff24affa` (release-note template).
+- Build runs triggered by these commits: #165, #166, #167 and #168; do not cancel any active run. Latest known queued run: https://github.com/kajo411/nexcam/actions/runs/50733197718 (run #167); workflow-note update is also queued after commit `ff24affa`.
+- Build, emulator startup, and UI interaction are not yet verified for this feature. Do not claim filters are fully tested until build and emulator checks complete. Add a dedicated UI regression test and verify the visual filter output before considering this feature complete.
