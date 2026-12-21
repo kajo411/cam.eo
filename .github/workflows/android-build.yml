@@ -60,7 +60,23 @@ jobs:
           git -C private-memory add project-memory/LAST_BUILD.md
           if ! git -C private-memory diff --cached --quiet; then
             git -C private-memory commit -m "Record cam.eo build source commit"
-            git -C private-memory push origin HEAD:main
+            # This metadata update must never block the Android APK build.
+            for ATTEMPT in 1 2 3; do
+              if git -C private-memory push origin HEAD:main; then
+                echo "Private build memory updated."
+                break
+              fi
+              if [ "$ATTEMPT" -lt 3 ]; then
+                echo "::warning::Private memory push conflicted; rebasing and retrying ($ATTEMPT/3)."
+                git -C private-memory fetch origin main
+                git -C private-memory rebase origin/main || {
+                  git -C private-memory rebase --abort || true
+                  break
+                }
+              else
+                echo "::warning::Private memory update could not be pushed after 3 attempts; continuing with Android build."
+              fi
+            done
           fi
       - name: Checkout Google Jetpack Camera App
         run: |
