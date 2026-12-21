@@ -1605,7 +1605,7 @@ replace_once(
     "resolve Portrait HAL modes in CameraSessionContext",
 )
 camera_session_source = camera_session.read_text()
-call_pattern = re.compile(r"(?m)^([ \\t]*)sessionSettings,\\n\\1camera2OptionsBuilder\\n([ \\t]*)\\)")
+call_pattern = re.compile(r"(?m)^([ \t]*)sessionSettings,\n\1camera2OptionsBuilder\n([ \t]*)\)")
 def add_portrait_hal_args(match):
     indent, closing_indent = match.groups()
     return (
