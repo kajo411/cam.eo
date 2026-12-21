@@ -13,6 +13,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: nexcam-android-build
+  cancel-in-progress: false
+
 
 jobs:
   build:
@@ -21,6 +25,31 @@ jobs:
     steps:
       - name: Checkout NexCam build configuration
         uses: actions/checkout@v4
+
+      - name: Record build source commit in repository memory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p project-memory
+          cat > project-memory/LAST_BUILD.md <<EOF
+          # NexCam last build source
+
+          - Source commit: ${SOURCE_SHA}
+          - Build: Beta #${RUN_NUMBER} (attempt ${RUN_ATTEMPT})
+          - Workflow: ${RUN_URL}
+          - Recorded at: $(date -u +'%Y-%m-%d %H:%M:%S UTC')
+
+          This file is updated automatically by the Android build workflow. The source commit is the exact repository revision checked out for that build.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add project-memory/LAST_BUILD.md
+          git commit -m "Record NexCam build source commit"
+          git push origin HEAD:main
 
       - name: Checkout Google Jetpack Camera App
         run: |
