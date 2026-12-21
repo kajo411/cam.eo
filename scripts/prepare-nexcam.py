@@ -1286,6 +1286,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
@@ -1304,6 +1305,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -1326,6 +1330,18 @@ replace_once(
     """    var selectedNexCamFilter by remember { mutableStateOf(NexCamLiveFilter.OFF) }
     var showNexCamFilters by remember { mutableStateOf(false) }
     val nexCamHaptics = LocalHapticFeedback.current
+    val nexCamFilterScrollState = rememberScrollState()
+    LaunchedEffect(showNexCamFilters) {
+        if (showNexCamFilters) {
+            snapshotFlow { nexCamFilterScrollState.value / 52 }
+                .distinctUntilChanged()
+                .collect {
+                    if (it > 0) {
+                        nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                }
+        }
+    }
     CompositionLocalProvider(LocalNexCamLiveFilter provides selectedNexCamFilter) {
     CaptureScaffold(
         captureUiState = readyStateProvider,""",
@@ -1400,21 +1416,35 @@ replace_once(
                     Text(
                         "FILTER",
                         fontSize = 9.sp,
-                        color = Color.White
+                        color = if (showNexCamFilters) Color.Red else Color.White
                     )
-                    DropdownMenu(
-                        expanded = showNexCamFilters,
-                        onDismissRequest = { showNexCamFilters = false }
-                    ) {
-                        NexCamLiveFilter.values().forEach { filter ->
-                            DropdownMenuItem(
-                                text = { Text(filter.label) },
-                                onClick = {
-                                    nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedNexCamFilter = filter
-                                    showNexCamFilters = false
-                                }
-                            )
+                    if (showNexCamFilters) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .offset(y = (-38).dp)
+                                .horizontalScroll(nexCamFilterScrollState)
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            NexCamLiveFilter.values().forEach { filter ->
+                                Text(
+                                    text = filter.label,
+                                    modifier = Modifier
+                                        .clickable {
+                                            nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedNexCamFilter = filter
+                                            showNexCamFilters = false
+                                        }
+                                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                                    fontSize = 12.sp,
+                                    color = if (selectedNexCamFilter == filter) {
+                                        Color.Red
+                                    } else {
+                                        Color.White.copy(alpha = 0.78f)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
