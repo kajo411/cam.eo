@@ -1290,6 +1290,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.draw.clip
@@ -1385,17 +1390,62 @@ replace_once(
                 modifier = slotModifier,
                 contentAlignment = Alignment.Center
             ) {
-                CaptureScaffoldDefaults.ZoomControls(
-                    uiState = readyStateProvider().zoomControlUiState,
-                    onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
+                AnimatedVisibility(
+                    visible = !showNexCamFilters,
+                    enter = fadeIn() + slideInVertically { it / 3 },
+                    exit = fadeOut() + slideOutVertically { it / 3 }
+                ) {
+                    CaptureScaffoldDefaults.ZoomControls(
+                        uiState = readyStateProvider().zoomControlUiState,
+                        onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
+                        modifier = Modifier
+                            .fillMaxWidth(0.76f)
+                            .graphicsLayer {
+                                scaleX = 0.92f
+                                scaleY = 0.92f
+                                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showNexCamFilters,
                     modifier = Modifier
-                        .fillMaxWidth(0.76f)
-                        .graphicsLayer {
-                            scaleX = 0.92f
-                            scaleY = 0.92f
-                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        .align(Alignment.TopCenter)
+                        .offset(y = (-38).dp)
+                        .fillMaxWidth(0.78f),
+                    enter = fadeIn() + slideInVertically { it / 2 },
+                    exit = fadeOut() + slideOutVertically { it / 2 }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .horizontalScroll(nexCamFilterScrollState)
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        NexCamLiveFilter.values().forEach { filter ->
+                            Text(
+                                text = filter.label,
+                                modifier = Modifier
+                                    .width(84.dp)
+                                    .clickable {
+                                        nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedNexCamFilter = filter
+                                        showNexCamFilters = false
+                                    }
+                                    .padding(vertical = 8.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                fontSize = 12.sp,
+                                color = if (selectedNexCamFilter == filter) {
+                                    Color.Red
+                                } else {
+                                    Color.White.copy(alpha = 0.78f)
+                                }
+                            )
                         }
-                )
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
@@ -1419,38 +1469,6 @@ replace_once(
                         fontSize = 9.sp,
                         color = if (showNexCamFilters) Color.Red else Color.White
                     )
-                    if (showNexCamFilters) {
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .fillMaxWidth(0.72f)
-                                .offset(y = (-38).dp)
-                                .horizontalScroll(nexCamFilterScrollState)
-                                .padding(horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            NexCamLiveFilter.values().forEach { filter ->
-                                Text(
-                                    text = filter.label,
-                                    modifier = Modifier
-                                        .width(84.dp)
-                                        .clickable {
-                                            nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            selectedNexCamFilter = filter
-                                            showNexCamFilters = false
-                                        }
-                                        .padding(vertical = 8.dp),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    fontSize = 12.sp,
-                                    color = if (selectedNexCamFilter == filter) {
-                                        Color.Red
-                                    } else {
-                                        Color.White.copy(alpha = 0.78f)
-                                    }
-                                )
-                            }
-                        }
-                    }
                 }
             }
         },
