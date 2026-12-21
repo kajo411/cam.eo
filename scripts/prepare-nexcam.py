@@ -753,10 +753,10 @@ replace_once(
 
 # UHD is requested in SDR because some camera devices expose 4K only for SDR.
 quality_method_pattern = re.compile(
-    r"(    override suspend fun setVideoQuality\\(videoQuality: VideoQuality\\) \\{).*?(\\n    \\}\\n\\n    override suspend fun setMirrorMode)",
+    r"(    override suspend fun setVideoQuality\(videoQuality: VideoQuality\) \{).*?(\n    \}\n\n    override suspend fun setMirrorMode)",
     re.DOTALL,
 )
-quality_method_replacement = r"""\\1
+quality_method_replacement = r"""\1
         currentSettings.update { old ->
             old?.withUserChange {
                 copy(
@@ -772,7 +772,7 @@ quality_method_replacement = r"""\\1
                 ?.tryApplyVideoQualityConstraints()
                 ?.tryApplyCaptureSubModeConstraints()
         }
-    }\\2"""
+    }\2"""
 camera_source = camera_system.read_text()
 camera_source, quality_count = quality_method_pattern.subn(
     quality_method_replacement, camera_source, count=1
