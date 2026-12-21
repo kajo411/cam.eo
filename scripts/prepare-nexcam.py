@@ -680,7 +680,7 @@ vector = '''<?xml version="1.0" encoding="utf-8"?>
     <path android:fillColor="#34A853" android:pathData="M54,74 A18,18 0,0 1,36 56 L43,56 A11,11 0,0 0,54 67 Z"/>
     <path android:fillColor="#4285F4" android:pathData="M36,56 A18,18 0,0 1,54 38 L54,45 A11,11 0,0 0,43 56 Z"/>
     <path android:fillColor="#202124" android:pathData="M54,47 A9,9 0,1 0,54 65 A9,9 0,1 0,54 47 Z"/>
-    <path android:fillColor="#5F6368" android:pathData="M74,40 A3,3 0,1 0,74 46 A3,3 0,1 0,74 40 Z"/>
+    <path android:fillColor="#EA4335" android:pathData="M74,40 A3,3 0,1 0,74 46 A3,3 0,1 0,74 40 Z"/>
 </vector>
 '''
 (res / "drawable/nexcam_launcher_foreground.xml").write_text(vector)
