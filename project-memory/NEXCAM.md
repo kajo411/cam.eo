@@ -118,3 +118,13 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - Commit `e9b87a5` mengubah resolusi sesi: saat UHD dipilih, mode stabilisasi aktif dipaksa OFF agar UHD diprioritaskan; preferensi stabilisasi pengguna tetap tersimpan dan dipakai lagi saat memilih HD/FHD.
 - Ini adalah mitigasi kompatibilitas, belum bukti bahwa POCO X8 Pro sudah menghasilkan file 3840x2160. Verifikasi wajib: tes build, smoke test emulator, lalu pengguna memeriksa resolusi file hasil rekaman di perangkat.
 
+
+
+## Follow-up after Beta build #123
+- User reports the blur transition still feels abrupt and shows a black frame during Photo/Video and front/rear switching. Build #123's previous transition fix is not accepted as complete.
+- User also reports UHD still records at FHD; popup selection alone is not sufficient proof of 4K.
+- Commit `89c8a15` updates the source-preparation patch:
+  - Wait for CameraX to provide the replacement `SurfaceRequest` before starting the blur; animate over 420 ms and apply blur only to the active viewfinder, not the black background container.
+  - Request UHD using SDR dynamic range because some devices expose UHD only for SDR.
+- Build run #124 is queued: https://github.com/kajo411/nexcam/actions/runs/50706839343
+- These changes are diagnostic/mitigation steps, not confirmed fixes. The UHD file must be verified as 3840×2160 on a real device, and the transition must be visually checked for smoothness and absence of black frames before marking complete.
