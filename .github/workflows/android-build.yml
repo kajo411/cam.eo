@@ -97,7 +97,10 @@ jobs:
           ## NexCam Beta #${{ github.run_number }}
 
           **Changes**
-          - UHD selection no longer silently falls back to FHD when 4K is unsupported.
+          - Updated the Classic Lens launcher icon.
+
+          **Commit**
+          - ${{ github.sha }}
           NEXCAM_NOTES
           gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes-file /tmp/nexcam-release-notes.md
 
