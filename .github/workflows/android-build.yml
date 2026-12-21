@@ -1,10 +1,9 @@
-name: NexCam Android Build & Test Release
+name: cam.eo Android Build & Test Release
 
 on:
   push:
     branches: [main]
     paths-ignore:
-      - 'project-memory/**'
       - 'README.md'
   workflow_dispatch:
   schedule:
@@ -14,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: nexcam-android-build
+  group: cameo-android-build
   cancel-in-progress: false
 
 
@@ -23,24 +22,31 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout NexCam build configuration
+      - name: Checkout cam.eo build configuration
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Record build source commit in repository memory
+      - name: Record build source in private project memory
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.NEXCAM_MEMORY_TOKEN }}
           SOURCE_SHA: ${{ github.sha }}
           RUN_NUMBER: ${{ github.run_number }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          mkdir -p project-memory
-          PREVIOUS_BUILD_SHA="$(sed -n 's/^- Source commit: //p' project-memory/LAST_BUILD.md 2>/dev/null | head -n 1)"
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning::NEXCAM_MEMORY_TOKEN is not configured; private build memory update is skipped."
+            echo "PREVIOUS_BUILD_SHA=" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          gh auth setup-git
+          git clone --depth 1 https://github.com/kajo411/cam.eo-memory.git private-memory
+          PREVIOUS_BUILD_SHA="$(sed -n 's/^- Source commit: //p' private-memory/project-memory/LAST_BUILD.md 2>/dev/null | head -n 1)"
           echo "PREVIOUS_BUILD_SHA=$PREVIOUS_BUILD_SHA" >> "$GITHUB_ENV"
-          cat > project-memory/LAST_BUILD.md <<EOF
-          # NexCam last build source
+          mkdir -p private-memory/project-memory
+          cat > private-memory/project-memory/LAST_BUILD.md <<EOF
+          # cam.eo last build source
 
           - Source commit: ${SOURCE_SHA}
           - Build: Beta #${RUN_NUMBER} (attempt ${RUN_ATTEMPT})
@@ -49,19 +55,18 @@ jobs:
 
           This file is updated automatically by the Android build workflow. The source commit is the exact repository revision checked out for that build.
           EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add project-memory/LAST_BUILD.md
-          git commit -m "Record NexCam build source commit"
-          git fetch origin main
-          git rebase origin/main
-          git push origin HEAD:main
-
+          git -C private-memory config user.name "github-actions[bot]"
+          git -C private-memory config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C private-memory add project-memory/LAST_BUILD.md
+          if ! git -C private-memory diff --cached --quiet; then
+            git -C private-memory commit -m "Record cam.eo build source commit"
+            git -C private-memory push origin HEAD:main
+          fi
       - name: Checkout Google Jetpack Camera App
         run: |
           git clone --depth 1 https://github.com/google/jetpack-camera-app.git upstream
 
-      - name: Apply NexCam identity
+      - name: Apply cam.eo identity
         run: |
           python3 scripts/prepare-nexcam.py upstream
 
@@ -74,20 +79,20 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build NexCam debug APK
+      - name: Build cam.eo debug APK
         working-directory: upstream
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace :app:assembleStableDebug
 
-      - name: Verify NexCam launcher icon is packaged
+      - name: Verify cam.eo launcher icon is packaged
         working-directory: upstream
         run: |
           APK="$(find app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
-          "$AAPT" dump badging "$APK" | tee /tmp/nexcam-apk-badging.txt
+          "$AAPT" dump badging "$APK" | tee /tmp/cameo-apk-badging.txt
           grep -q "application:.*icon='[^']*nexcam_launcher" /tmp/nexcam-apk-badging.txt
           RESOURCE_DUMP="$(mktemp)"
           "$AAPT" dump resources "$APK" > "$RESOURCE_DUMP"
@@ -97,25 +102,32 @@ jobs:
           grep -q 'nexcam_launcher.png' "$APK_FILES"
           echo "Verified: adaptive icon reference and uploaded legacy PNG are packaged in the APK."
 
+      - name: Prepare cam.eo APK filename
+        working-directory: upstream
+        run: |
+          mkdir -p dist
+          APK="$(find app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          cp "$APK" "dist/cam.eo-beta-${{ github.run_number }}.apk"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NexCam-test-${{ github.run_number }}
-          path: upstream/app/build/outputs/apk/stable/debug/*.apk
+          name: cam.eo-test-${{ github.run_number }}
+          path: upstream/dist/*.apk
           if-no-files-found: error
           retention-days: 1
-
-      - name: Publish test APK to GitHub Release
+      - name: Publish cam.eo Beta APK to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          APK="upstream/dist/cam.eo-beta-${{ github.run_number }}.apk"
           test -n "$APK"
-          TAG="nexcam-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
+          TAG="cameo-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
           DATE_LABEL="$(TZ=Asia/Jakarta date +'%d-%m-%Y/%-I:%M%P')"
-          NOTES_FILE="/tmp/nexcam-release-notes.md"
+          NOTES_FILE="/tmp/cameo-release-notes.md"
           {
-            echo "## NexCam Beta #${{ github.run_number }}"
+            echo "## cam.eo Beta #${{ github.run_number }}"
             echo "Date: $DATE_LABEL"
             echo
             CHANGE_LINES="$(git log --no-merges --format='%s' "$PREVIOUS_BUILD_SHA..${{ github.sha }}" 2>/dev/null || true)"
@@ -124,7 +136,7 @@ jobs:
             while IFS= read -r SUBJECT; do
               [ -n "$SUBJECT" ] || continue
               # Ignore repository/build bookkeeping; these are not app changes.
-              if [[ "$SUBJECT" == "Record NexCam build source commit" || "$SUBJECT" == "Simplify changelog date and remove commit reference" || "$SUBJECT" == "Generate incremental Changes and Fixes release notes" || "$SUBJECT" == "Pass previous build revision to changelog generator" || "$SUBJECT" == Update* ]]; then
+              if [[ "$SUBJECT" == "Record cam.eo build source commit" || "$SUBJECT" == "Simplify changelog date and remove commit reference" || "$SUBJECT" == "Generate incremental Changes and Fixes release notes" || "$SUBJECT" == "Pass previous build revision to changelog generator" || "$SUBJECT" == Update* ]]; then
                 continue
               fi
               if [[ "$SUBJECT" =~ ^([Ff]ix|[Bb]ug[Ff]ix)(\(|:|[[:space:]]) ]] || [[ "$SUBJECT" =~ [[:space:]]([Ff]ix|[Ff]ixed|[Ff]ixes)[[:space:]] ]]; then
@@ -145,9 +157,9 @@ jobs:
               echo
             fi
           } > "$NOTES_FILE"
-          gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes-file "$NOTES_FILE"
+          gh release create "$TAG" "$APK" --title "cam.eo Beta #${{ github.run_number }}" --prerelease --notes-file "$NOTES_FILE"
 
-      - name: Keep Beta v1 (#176) and latest build
+      - name: Keep legacy Beta v1 (#176) and latest cam.eo build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -160,7 +172,7 @@ jobs:
             gh release delete "$OLD_TAG" --yes --cleanup-tag
           done < /tmp/old-releases.txt
 
-      - name: Send test APK to Telegram (optional)
+      - name: Send cam.eo APK to Telegram (optional)
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -171,7 +183,7 @@ jobs:
             exit 0
           fi
 
-          APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          APK="upstream/dist/cam.eo-beta-${{ github.run_number }}.apk"
           if [ -z "$APK" ]; then
             echo "::warning::APK not found for Telegram upload; GitHub Release remains available."
             exit 0
@@ -180,7 +192,7 @@ jobs:
           HTTP_CODE="$(curl --silent --show-error --output /tmp/telegram-response.json --write-out '%{http_code}' \\
             -F "chat_id=$TELEGRAM_CHAT_ID" \\
             -F "document=@$APK" \\
-            -F "caption=NexCam Test #${{ github.run_number }} build. Commit: ${{ github.sha }}" \\
+            -F "caption=cam.eo Beta #${{ github.run_number }} build. Commit: ${{ github.sha }}" \\
             "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendDocument" 2>/dev/null)" || HTTP_CODE=""
 
           if [ "$HTTP_CODE" = "200" ] && jq -e '.ok == true' /tmp/telegram-response.json >/dev/null 2>&1; then
