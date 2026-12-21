@@ -128,3 +128,11 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
   - Request UHD using SDR dynamic range because some devices expose UHD only for SDR.
 - Build run #124 is queued: https://github.com/kajo411/nexcam/actions/runs/50706839343
 - These changes are diagnostic/mitigation steps, not confirmed fixes. The UHD file must be verified as 3840×2160 on a real device, and the transition must be visually checked for smoothness and absence of black frames before marking complete.
+
+
+## Follow-up after UHD still falling back to FHD
+- Commit `06bd1fec` changes the CameraX Recorder quality selector: UHD now uses `QualitySelector.from(UHD)` with no lower-quality fallback. HD/FHD retain the previous fallback behavior.
+- Existing NexCam patches keep video at 16:9 and request SDR for UHD. The intent is to let the active rear-camera HAL expose/select its real UHD profile, and to prevent a silent FHD recording from being treated as UHD.
+- If the HAL does not expose a compatible UHD stream, recording should fail visibly rather than silently downgrade. This is not yet proof that the target POCO firmware exposes a compatible 4K stream; the resulting file must still be checked for 3840×2160 on the real device.
+- Release-note template was simplified in commit `61b90c43` to list only the actual UHD fallback behavior change; build/emulator status was removed from the changelog.
+- Build for the strict UHD change: https://github.com/kajo411/nexcam/actions/runs/50712900096 (in progress at last check). A second build for the updated release-note template was queued: https://github.com/kajo411/nexcam/actions/runs/50712923624.
