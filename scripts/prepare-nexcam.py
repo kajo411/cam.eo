@@ -1411,7 +1411,8 @@ replace_once(
                 )
             }
         }
-    )""",
+    )
+    }""",
     "place filter selector directly above the native zoom controls",
 )
 
