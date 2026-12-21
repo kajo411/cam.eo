@@ -38,8 +38,8 @@ if count != 1:
 settings.write_text(settings_text)
 
 strings_text = strings.read_text()
-strings_text, full_count = re.subn(r'(<string name="app_name_full"[^>]*>)[^<]*(</string>)', r'\1NexCam\2', strings_text, count=1)
-strings_text, short_count = re.subn(r'(<string name="app_name_short"[^>]*>)[^<]*(</string>)', r'\1NexCam\2', strings_text, count=1)
+strings_text, full_count = re.subn(r'(<string name="app_name_full"[^>]*>)[^<]*(</string>)', r'\1cam.eo\2', strings_text, count=1)
+strings_text, short_count = re.subn(r'(<string name="app_name_short"[^>]*>)[^<]*(</string>)', r'\1cam.eo\2', strings_text, count=1)
 if full_count != 1 or short_count != 1:
     raise SystemExit("Could not safely set cam.eo launcher labels")
 strings.write_text(strings_text)
