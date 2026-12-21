@@ -2209,7 +2209,8 @@ settings_components = root / "feature/settings/src/main/java/com/google/jetpackc
 replace_once(
     settings_components,
     """import androidx.compose.foundation.clickable""",
-    """import androidx.compose.foundation.clickable
+    """import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape""",
     "settings rounded-card shape import"
 )
