@@ -1267,6 +1267,7 @@ replace_once(
     """import androidx.compose.runtime.Composable""",
     """import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -1340,41 +1341,13 @@ replace_once(
                 )
             }
         }
-    )
-}""",
-    """        overlay = { slotModifier ->
-            Box(modifier = slotModifier.fillMaxSize()) {
-                if (currentDebugUiState is DebugUiState.Enabled) {
-                    DebugOverlay(
-                        modifier = slotModifier,
-                        onChangeZoomRatio = { ratio ->
-                            setAbsoluteZoom(ratio, LensToZoom.PRIMARY)
-                        },
-                        debugUiState = currentDebugUiState,
-                        {
-                            val currentAudioState = audioState.value
-                            AmplitudeToggleButton(
-                                audioUiState = currentAudioState,
-                                onToggleAudio = {
-                                    viewModel.captureController.setAudioEnabled(
-                                        currentAudioState !is AudioUiState.Enabled.On
-                                    )
-                                }
-                            )
-                        },
-                        {
-                            PauseResumeToggleButton(
-                                onSetPause = viewModel.captureController::setPaused,
-                                currentRecordingStateProvider = { videoRecordingState.value }
-                            )
-                        },
-                        debugController = debugController
-                    )
-                }
+    )""",
+    """        zoomControls = { slotModifier ->
+            Column(modifier = slotModifier) {
                 Row(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 176.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 6.dp)
                         .horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1402,12 +1375,44 @@ replace_once(
                         }
                     }
                 }
+                CaptureScaffoldDefaults.ZoomControls(
+                    uiState = readyStateProvider().zoomControlUiState,
+                    onChangeZoom = { ratio -> setAbsoluteZoom(ratio, LensToZoom.PRIMARY) },
+                    modifier = Modifier
+                )
+            }
+        },
+        overlay = { slotModifier ->
+            if (currentDebugUiState is DebugUiState.Enabled) {
+                DebugOverlay(
+                    modifier = slotModifier,
+                    onChangeZoomRatio = { ratio ->
+                        setAbsoluteZoom(ratio, LensToZoom.PRIMARY)
+                    },
+                    debugUiState = currentDebugUiState,
+                    {
+                        val currentAudioState = audioState.value
+                        AmplitudeToggleButton(
+                            audioUiState = currentAudioState,
+                            onToggleAudio = {
+                                viewModel.captureController.setAudioEnabled(
+                                    currentAudioState !is AudioUiState.Enabled.On
+                                )
+                            }
+                        )
+                    },
+                    {
+                        PauseResumeToggleButton(
+                            onSetPause = viewModel.captureController::setPaused,
+                            currentRecordingStateProvider = { videoRecordingState.value }
+                        )
+                    },
+                    debugController = debugController
+                )
             }
         }
-    )
-    }
-}""",
-    "render OFF NAT VIV BWHC selector on camera screen",
+    )""",
+    "place filter selector directly above the native zoom controls",
 )
 
 
