@@ -1427,7 +1427,12 @@ portrait_provider = root / "core/camera/portrait/src/main/java/com/google/jetpac
 portrait_provider.write_text("""package com.google.jetpackcamera.core.camera.portrait
 
 import android.content.Context
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import android.os.Build
 import android.util.Log
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraInfo
 import androidx.camera.extensions.ExtensionMode
 import androidx.camera.extensions.ExtensionsManager
@@ -1470,18 +1475,45 @@ class PortraitCaptureSubModeProvider(
             .also { cachedExtensionsManager = it }
     }
 
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun supportsHalBokeh(cameraInfo: CameraInfo): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        return try {
+            Camera2CameraInfo.from(cameraInfo)
+                .getCameraCharacteristic(
+                    CameraCharacteristics.CONTROL_AVAILABLE_EXTENDED_SCENE_MODE_CAPABILITIES
+                )
+                ?.any {
+                    it.mode == CameraMetadata.CONTROL_EXTENDED_SCENE_MODE_BOKEH_STILL_CAPTURE
+                } == true
+        } catch (exception: Exception) {
+            Log.i(TAG, "Camera2 HAL does not expose extended-scene Bokeh", exception)
+            false
+        }
+    }
+
+    override fun camera2ExtendedSceneMode(cameraInfo: CameraInfo): Int? =
+        if (supportsHalBokeh(cameraInfo)) {
+            CameraMetadata.CONTROL_EXTENDED_SCENE_MODE_BOKEH_STILL_CAPTURE
+        } else {
+            null
+        }
+
     override suspend fun isSupported(
         context: Context,
         cameraProvider: ProcessCameraProvider,
         cameraInfo: CameraInfo
-    ): Boolean = try {
-        extensionsManager(cameraProvider)
-            .isExtensionAvailable(cameraInfo.cameraSelector, ExtensionMode.BOKEH)
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
-        Log.i(TAG, "Portrait Bokeh extension unavailable for this camera", exception)
-        false
+    ): Boolean {
+        if (supportsHalBokeh(cameraInfo)) return true
+        return try {
+            extensionsManager(cameraProvider)
+                .isExtensionAvailable(cameraInfo.cameraSelector, ExtensionMode.BOKEH)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.i(TAG, "Portrait Bokeh unavailable through Camera2 HAL and CameraX Extensions", exception)
+            false
+        }
     }
 
     override fun isCompatibleWith(
@@ -1493,15 +1525,68 @@ class PortraitCaptureSubModeProvider(
 
     override val sessionBinding = CameraSessionBinding.SingleCamera {
             cameraProvider, baseSelector ->
-        val manager = extensionsManager(cameraProvider)
-        check(manager.isExtensionAvailable(baseSelector, ExtensionMode.BOKEH)) {
-            "Portrait Bokeh extension is not supported by the active camera"
+        val baseCameraInfo = cameraProvider.getCameraInfo(baseSelector)
+        if (supportsHalBokeh(baseCameraInfo)) {
+            // Use the standard Camera2 request path so the device HAL performs native Bokeh.
+            baseSelector
+        } else {
+            val manager = extensionsManager(cameraProvider)
+            check(manager.isExtensionAvailable(baseSelector, ExtensionMode.BOKEH)) {
+                "Portrait Bokeh is unavailable through both Camera2 HAL and CameraX Extensions"
+            }
+            @Suppress("DEPRECATION")
+            manager.getExtensionEnabledCameraSelector(baseSelector, ExtensionMode.BOKEH)
         }
-        @Suppress("DEPRECATION")
-        manager.getExtensionEnabledCameraSelector(baseSelector, ExtensionMode.BOKEH)
     }
 }
 """)
+
+
+# Add an optional Camera2 HAL extended-scene request hook to capture sub-modes.
+capture_sub_mode_provider = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/submode/CaptureSubModeProvider.kt"
+replace_once(
+    capture_sub_mode_provider,
+    """    /**
+     * Returns true if this sub-mode is supported on the given [cameraInfo] / [cameraProvider].
+     */
+    suspend fun isSupported(""",
+    """    /**
+     * Optional Camera2 extended-scene mode to apply to the active camera session.
+     * Return a value only when the current camera advertises that mode through HAL metadata.
+     */
+    fun camera2ExtendedSceneMode(cameraInfo: CameraInfo): Int? = null
+
+    /**
+     * Returns true if this sub-mode is supported on the given [cameraInfo] / [cameraProvider].
+     */
+    suspend fun isSupported(""",
+    "CaptureSubModeProvider optional Camera2 mode hook",
+)
+
+camera_session = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/CameraSession.kt"
+replace_once(
+    camera_session,
+    """    if (needsUpdate) {
+        Camera2CameraControl.from(camera.cameraControl)""",
+    """    val extendedSceneMode = sessionSettings?.activeCaptureSubMode?.let { subModeKey ->
+        captureSubModeProviders[subModeKey]?.camera2ExtendedSceneMode(camera.cameraInfo)
+    }
+    if (prevTransientSettings == null && extendedSceneMode != null) {
+        optionsBuilder.setCaptureRequestOption(
+            CaptureRequest.CONTROL_MODE,
+            CameraMetadata.CONTROL_MODE_USE_EXTENDED_SCENE_MODE
+        )
+        optionsBuilder.setCaptureRequestOption(
+            CaptureRequest.CONTROL_EXTENDED_SCENE_MODE,
+            extendedSceneMode
+        )
+        needsUpdate = true
+    }
+
+    if (needsUpdate) {
+        Camera2CameraControl.from(camera.cameraControl)""",
+    "CameraSession HAL extended-scene request options",
+)
 
 (root / "core/camera/portrait/src/main/res/values").mkdir(parents=True, exist_ok=True)
 (root / "core/camera/portrait/src/main/res/values/strings.xml").write_text(
