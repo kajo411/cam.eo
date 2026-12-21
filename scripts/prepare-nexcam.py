@@ -511,20 +511,30 @@ replace_once(
                         targetFrameRate = currentCameraSettings.targetFrameRate,
                         cameraConstraints = cameraConstraints
                     )""",
-    """                    val resolvedStabilizationMode = if (
-                        currentCameraSettings.captureMode == CaptureMode.VIDEO_ONLY &&
+    """                    val isUhdVideo = currentCameraSettings.captureMode == CaptureMode.VIDEO_ONLY &&
                         currentCameraSettings.videoQuality == VideoQuality.UHD
+                    val preferredEisMode = if (
+                        currentCameraSettings.captureMode == CaptureMode.VIDEO_ONLY
                     ) {
-                        // 4K stream combinations commonly reject EIS. Prefer hardware OIS
-                        // when available; otherwise leave stabilization off rather than
-                        // preventing UHD recording from binding.
-                        if (StabilizationMode.OPTICAL in cameraConstraints.supportedStabilizationModes) {
-                            StabilizationMode.OPTICAL
-                        } else {
-                            StabilizationMode.OFF
-                        }
+                        StabilizationMode.HIGH_QUALITY
                     } else {
-                        resolveStabilizationMode(
+                        // Keep electronic preview stabilization active in Photo and its sub-modes.
+                        StabilizationMode.ON
+                    }
+                    val resolvedStabilizationMode = when {
+                        isUhdVideo -> {
+                            // UHD takes priority over EIS: request hardware OIS when the lens exposes it.
+                            if (StabilizationMode.OPTICAL in cameraConstraints.supportedStabilizationModes) {
+                                StabilizationMode.OPTICAL
+                            } else {
+                                StabilizationMode.OFF
+                            }
+                        }
+                        preferredEisMode in cameraConstraints.supportedStabilizationModes &&
+                            currentCameraSettings.targetFrameRate !in preferredEisMode.unsupportedFpsSet -> {
+                            preferredEisMode
+                        }
+                        else -> resolveStabilizationMode(
                             requestedStabilizationMode = currentCameraSettings.stabilizationMode,
                             captureMode = currentCameraSettings.captureMode,
                             targetFrameRate = currentCameraSettings.targetFrameRate,
@@ -1264,7 +1274,10 @@ replace_once(
 replace_once(
     preview_screen,
     """import androidx.compose.runtime.Composable""",
-    """import androidx.compose.foundation.horizontalScroll
+    """import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -1275,6 +1288,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.rememberScrollState
@@ -1347,41 +1362,44 @@ replace_once(
         }
     )""",
     """        zoomControls = { slotModifier ->
-            Row(
+            Box(
                 modifier = slotModifier,
-                verticalAlignment = Alignment.CenterVertically
+                contentAlignment = Alignment.Center
             ) {
+                CaptureScaffoldDefaults.ZoomControls(
+                    uiState = readyStateProvider().zoomControlUiState,
+                    onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
+                    modifier = Modifier
+                        .fillMaxWidth(0.76f)
+                        .graphicsLayer {
+                            scaleX = 0.92f
+                            scaleY = 0.92f
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        }
+                )
                 Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer {
-                                scaleX = 0.92f
-                                scaleY = 0.92f
-                                transformOrigin = TransformOrigin(0.5f, 0.5f)
-                            }
-                    ) {
-                        CaptureScaffoldDefaults.ZoomControls(
-                            uiState = readyStateProvider().zoomControlUiState,
-                            onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
-                            modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.26f),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                         )
-                    }
-                }
-                Box {
-                    Button(
-                        modifier = Modifier.height(34.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        onClick = {
+                        .clickable {
                             nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             showNexCamFilters = !showNexCamFilters
                         }
-                    ) {
-                        Text("FILTER", fontSize = 11.sp)
-                    }
+                        .padding(horizontal = 8.dp)
+                        .height(26.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "FILTER",
+                        fontSize = 9.sp,
+                        color = Color.White
+                    )
                     DropdownMenu(
                         expanded = showNexCamFilters,
                         onDismissRequest = { showNexCamFilters = false }
