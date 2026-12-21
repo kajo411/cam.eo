@@ -1123,3 +1123,43 @@ replace_once(
     }""",
     "save filtered photo as separate non-destructive MediaStore copy",
 )
+
+
+# Keep the MediaViewer's existing positional Modifier API source-compatible and
+# avoid regenerating a full-resolution filtered bitmap on unrelated recompositions.
+replace_once(
+    post_capture_components,
+    """import androidx.compose.runtime.LaunchedEffect""",
+    """import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember""",
+    "remember filtered photo preview bitmap",
+)
+replace_once(
+    post_capture_components,
+    """    onLoadVideo: () -> Unit,
+    photoFilter: com.google.jetpackcamera.feature.postcapture.NexCamPhotoFilter =
+        com.google.jetpackcamera.feature.postcapture.NexCamPhotoFilter.OFF,
+    modifier: Modifier = Modifier
+) {""",
+    """    onLoadVideo: () -> Unit,
+    modifier: Modifier = Modifier,
+    photoFilter: com.google.jetpackcamera.feature.postcapture.NexCamPhotoFilter =
+        com.google.jetpackcamera.feature.postcapture.NexCamPhotoFilter.OFF
+) {""",
+    "preserve MediaViewer positional Modifier parameter",
+)
+replace_once(
+    post_capture_components,
+    """            ImageFromBitmap(modifier, photoFilter.apply(uiState.imageBitmap))""",
+    """            val filteredBitmap = remember(uiState.imageBitmap, photoFilter) {
+                photoFilter.apply(uiState.imageBitmap)
+            }
+            ImageFromBitmap(modifier, filteredBitmap)""",
+    "cache filtered preview bitmap between recompositions",
+)
+replace_once(
+    post_capture,
+    """NexCamPhotoFilter.entries.forEach { filter ->""",
+    """NexCamPhotoFilter.values().forEach { filter ->""",
+    "use Kotlin-version-compatible filter enum iteration",
+)
