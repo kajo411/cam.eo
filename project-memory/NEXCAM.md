@@ -172,3 +172,11 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - The original photo capture flow is reused through CameraSessionBinding.SingleCamera. Portrait is a selectable Photo sub-mode, not the default mode.
 - Beta v1 baseline remains build #176, source commit `aee7a984e88011c724ac2cbc74dfd398c1eb4251`. Release cleanup workflow now retains Beta #176 and the current build, rather than older #120/#174 releases.
 - User-facing changelogs remain limited to features actually added or bugs actually fixed; omit build/emulator/testing status.
+
+## Zoom control refinement after Beta #199 — 21 December 2026
+- User tested Beta #199 and reported the zoom control cluster sits too far toward the edge / is not centered enough, and zoom changes feel abrupt rather than smooth.
+- Build #199 source commit: `6c05b57e6db8dd02bcf1473ce3913b7587a4e5a3`; GitHub Actions run #199 completed successfully: https://github.com/kajo411/nexcam/actions/runs/50777984859.
+- Follow-up source commit `93793aab4c802ce27a9055669168404ea96888b3` updates `scripts/prepare-nexcam.py`:
+  - Center the scaled zoom controls within their available weighted layout area, keeping the Filter control at the right.
+  - Change zoom-control selection from immediate `setAbsoluteZoom` to the scaffold's animated `animateZoomTo` API; debug-overlay zoom remains immediate.
+- This is a source-level refinement only. Verify the next build compiles, then user should confirm the visual centering and zoom transition on device before marking either behavior complete.
