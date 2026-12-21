@@ -752,16 +752,11 @@ replace_once(
 )
 
 # UHD is requested in SDR because some camera devices expose 4K only for SDR.
-replace_once(
-    camera_system,
-    """    override suspend fun setVideoQuality(videoQuality: VideoQuality) {
-        currentSettings.update { old ->
-            old?.withUserChange { copy(videoQuality = videoQuality) }
-                ?.tryApplyVideoQualityConstraints()
-                ?.tryApplyCaptureSubModeConstraints()
-        }
-    }""",
-    """    override suspend fun setVideoQuality(videoQuality: VideoQuality) {
+quality_method_pattern = re.compile(
+    r"(    override suspend fun setVideoQuality\\(videoQuality: VideoQuality\\) \\{).*?(\\n    \\}\\n\\n    override suspend fun setMirrorMode)",
+    re.DOTALL,
+)
+quality_method_replacement = r"""\\1
         currentSettings.update { old ->
             old?.withUserChange {
                 copy(
@@ -777,7 +772,13 @@ replace_once(
                 ?.tryApplyVideoQualityConstraints()
                 ?.tryApplyCaptureSubModeConstraints()
         }
-    }""",
-    "request UHD using SDR dynamic range",
+    }\\2"""
+camera_source = camera_system.read_text()
+camera_source, quality_count = quality_method_pattern.subn(
+    quality_method_replacement, camera_source, count=1
 )
+if quality_count != 1:
+    raise SystemExit("Could not safely patch UHD/SDR video quality method")
+camera_system.write_text(camera_source)
+
 print("Prepared NexCam: app identity applied and camera thumbnail opens Android's default Gallery viewer.")
