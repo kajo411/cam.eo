@@ -1535,6 +1535,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 }
 """)
+(root / "core/camera/portrait/portrait-di").mkdir(parents=True, exist_ok=True)
 (root / "core/camera/portrait/portrait-di/build.gradle.kts").write_text("""plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.android.legacy.kapt)
