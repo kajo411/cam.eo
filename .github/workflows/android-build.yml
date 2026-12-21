@@ -113,7 +113,7 @@ jobs:
           ## NexCam Beta #${{ github.run_number }}
 
           **Changes**
-          - Restored the Classic Lens launcher icon.
+          - Added OFF, NAT, VIV, and HCNAT photo filters with non-destructive filtered-photo saving.
 
           **Commit**
           - ${{ github.sha }}
