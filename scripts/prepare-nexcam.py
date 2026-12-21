@@ -2180,3 +2180,142 @@ replace_once(
 )
 
 print("Prepared cam.eo: unified glass-style camera top toolbar.")
+
+
+// Give the settings area the same restrained dark, camera-instrument language as the
+// live preview. Keep all upstream setting state, controls, dialogs, and accessibility intact.
+settings_screen = root / "feature/settings/src/main/java/com/google/jetpackcamera/settings/SettingsScreen.kt"
+replace_once(
+    settings_screen,
+    """import androidx.compose.ui.graphics.Color""",
+    """import androidx.compose.ui.graphics.Color""",
+    "SettingsScreen dark palette import"
+)
+replace_once(
+    settings_screen,
+    """.background(color = MaterialTheme.colorScheme.background)""",
+    """.background(color = Color(0xFF090909))""",
+    "cam.eo dark settings canvas"
+)
+
+settings_components = root / "feature/settings/src/main/java/com/google/jetpackcamera/settings/ui/SettingsComponents.kt"
+replace_once(
+    settings_components,
+    """import androidx.compose.foundation.clickable""",
+    """import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape""",
+    "settings rounded-card shape import"
+)
+replace_once(
+    settings_components,
+    """import androidx.compose.foundation.layout.Column""",
+    """import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues""",
+    "settings card content padding import"
+)
+replace_once(
+    settings_components,
+    """import androidx.compose.material3.ListItem""",
+    """import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults""",
+    "settings transparent list item colors import"
+)
+replace_once(
+    settings_components,
+    """import androidx.compose.material3.TopAppBar""",
+    """import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults""",
+    "settings top bar colors import"
+)
+replace_once(
+    settings_components,
+    """import androidx.compose.ui.Alignment""",
+    """import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip""",
+    "settings clip modifier import"
+)
+replace_once(
+    settings_components,
+    """import androidx.compose.ui.text.font.FontStyle""",
+    """import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight""",
+    "settings typography weight import"
+)
+replace_once(
+    settings_components,
+    """        title = {
+            // Fades between titles when the page under the app bar changes.
+            Crossfade(targetState = title, label = "SettingsPageHeaderTitle") { Text(it) }
+        },""",
+    """        title = {
+            // Fades between titles when the page under the app bar changes.
+            Crossfade(targetState = title, label = "SettingsPageHeaderTitle") {
+                Text(
+                    text = it,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.2.sp
+                )
+            }
+        },""",
+    "cam.eo settings header typography"
+)
+replace_once(
+    settings_components,
+    """        scrollBehavior = scrollBehavior
+    )
+}
+
+@Composable
+fun SectionHeader""",
+    """        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color(0xFF171717),
+            titleContentColor = Color.White,
+            navigationIconContentColor = Color.White
+        ),
+        scrollBehavior = scrollBehavior
+    )
+}
+
+@Composable
+fun SectionHeader""",
+    "cam.eo settings header dark surface"
+)
+replace_once(
+    settings_components,
+    """        modifier = modifier
+            .padding(start = 20.dp, top = 10.dp)
+            // Lets screen readers navigate between sections by heading.
+            .semantics { heading() },
+        text = title,
+        color = MaterialTheme.colorScheme.primary,
+        fontSize = 18.sp""",
+    """        modifier = modifier
+            .padding(start = 22.dp, top = 22.dp, bottom = 8.dp)
+            // Lets screen readers navigate between sections by heading.
+            .semantics { heading() },
+        text = title.uppercase(),
+        color = Color(0xFFD7B56D),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.6.sp""",
+    "cam.eo Leica-inspired section labels"
+)
+replace_once(
+    settings_components,
+    """    ListItem(
+        modifier = modifier,
+        headlineContent = {""",
+    """    ListItem(
+        modifier = Modifier
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF171717))
+            .then(modifier),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        headlineContent = {""",
+    "cam.eo rounded settings control cards"
+)
+
+print("Prepared cam.eo: Leica-inspired dark settings surface and grouped control cards.")
