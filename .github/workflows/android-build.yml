@@ -29,14 +29,14 @@ jobs:
 
       - name: Record build source in private project memory
         env:
-          GH_TOKEN: ${{ secrets.NEXCAM_MEMORY_TOKEN }}
+          GH_TOKEN: ${{ secrets.CAMEO_MEMORY_TOKEN }}
           SOURCE_SHA: ${{ github.sha }}
           RUN_NUMBER: ${{ github.run_number }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::warning::NEXCAM_MEMORY_TOKEN is not configured; private build memory update is skipped."
+            echo "::warning::CAMEO_MEMORY_TOKEN is not configured; private build memory update is skipped."
             echo "PREVIOUS_BUILD_SHA=" >> "$GITHUB_ENV"
             exit 0
           fi
@@ -93,7 +93,7 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
           "$AAPT" dump badging "$APK" | tee /tmp/cameo-apk-badging.txt
-          grep -q "application:.*icon='[^']*nexcam_launcher" /tmp/nexcam-apk-badging.txt
+          grep -q "application:.*icon='[^']*nexcam_launcher" /tmp/cameo-apk-badging.txt
           RESOURCE_DUMP="$(mktemp)"
           "$AAPT" dump resources "$APK" > "$RESOURCE_DUMP"
           grep -q "mipmap/nexcam_launcher" "$RESOURCE_DUMP"
@@ -164,7 +164,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           BETA_V1_TAG="nexcam-beta-000176-01"
-          CURRENT_TAG="nexcam-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
+          CURRENT_TAG="cameo-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
           gh release list --limit 1000 --json tagName | jq -r --arg beta_v1 "$BETA_V1_TAG" --arg current "$CURRENT_TAG" '.[] | select(.tagName != $beta_v1 and .tagName != $current) | .tagName' > /tmp/old-releases.txt
           while IFS= read -r OLD_TAG; do
             [ -n "$OLD_TAG" ] || continue
@@ -184,7 +184,7 @@ jobs:
           fi
 
           APK="upstream/dist/cam.eo-beta-${{ github.run_number }}.apk"
-          if [ -z "$APK" ]; then
+          if [ ! -f "$APK" ]; then
             echo "::warning::APK not found for Telegram upload; GitHub Release remains available."
             exit 0
           fi
