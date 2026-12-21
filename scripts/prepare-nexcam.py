@@ -1278,8 +1278,8 @@ replace_once(
     """import androidx.compose.runtime.Composable""",
     """import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -1291,6 +1291,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -1298,10 +1299,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
@@ -1311,12 +1312,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp""",
     "camera filter selector Compose imports",
@@ -1336,16 +1336,20 @@ replace_once(
     """    var selectedNexCamFilter by remember { mutableStateOf(NexCamLiveFilter.OFF) }
     var showNexCamFilters by remember { mutableStateOf(false) }
     val nexCamHaptics = LocalHapticFeedback.current
-    val nexCamFilterScrollState = rememberScrollState()
-    LaunchedEffect(showNexCamFilters) {
-        if (showNexCamFilters) {
-            snapshotFlow { nexCamFilterScrollState.value / 52 }
-                .distinctUntilChanged()
-                .collect {
-                    if (it > 0) {
-                        nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                }
+    val nexCamFilterOptions = NexCamLiveFilter.values()
+    val nexCamFilterItemHeight = 36.dp
+    val nexCamFilterItemHeightPx = with(LocalDensity.current) { nexCamFilterItemHeight.toPx() }
+    val selectedNexCamFilterIndex = nexCamFilterOptions.indexOf(selectedNexCamFilter)
+    val nexCamFilterIndicatorOffset by animateDpAsState(
+        targetValue = nexCamFilterItemHeight * selectedNexCamFilterIndex
+    )
+    fun selectNexCamFilterAt(positionY: Float) {
+        val index = (positionY / nexCamFilterItemHeightPx).toInt()
+            .coerceIn(0, nexCamFilterOptions.lastIndex)
+        val filter = nexCamFilterOptions[index]
+        if (selectedNexCamFilter != filter) {
+            nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            selectedNexCamFilter = filter
         }
     }
     CompositionLocalProvider(LocalNexCamLiveFilter provides selectedNexCamFilter) {
@@ -1411,37 +1415,77 @@ replace_once(
                 AnimatedVisibility(
                     visible = showNexCamFilters,
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = (-38).dp)
-                        .fillMaxWidth(0.78f),
+                        .align(Alignment.Center)
+                        .offset(y = (-88).dp),
                     enter = fadeIn() + slideInVertically { it / 2 },
                     exit = fadeOut() + slideOutVertically { it / 2 }
                 ) {
-                    Row(
+                    val indicatorShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+                    Box(
                         modifier = Modifier
-                            .horizontalScroll(nexCamFilterScrollState)
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .width(116.dp)
+                            .height(nexCamFilterItemHeight * nexCamFilterOptions.size)
+                            .pointerInput(showNexCamFilters) {
+                                detectDragGestures(
+                                    onDragStart = { position -> selectNexCamFilterAt(position.y) },
+                                    onDrag = { change, _ ->
+                                        selectNexCamFilterAt(change.position.y)
+                                        change.consume()
+                                    },
+                                    onDragEnd = { showNexCamFilters = false },
+                                    onDragCancel = { showNexCamFilters = false }
+                                )
+                            }
                     ) {
-                        NexCamLiveFilter.values().forEach { filter ->
-                            Text(
-                                text = filter.label,
-                                modifier = Modifier
-                                    .width(84.dp)
-                                    .clickable {
-                                        nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        selectedNexCamFilter = filter
-                                        showNexCamFilters = false
-                                    }
-                                    .padding(vertical = 8.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                fontSize = 12.sp,
-                                color = if (selectedNexCamFilter == filter) {
-                                    Color.Red
-                                } else {
-                                    Color.White.copy(alpha = 0.78f)
+                        Box(
+                            modifier = Modifier
+                                .offset(y = nexCamFilterIndicatorOffset)
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                .fillMaxWidth()
+                                .height(nexCamFilterItemHeight - 2.dp)
+                                .graphicsLayer {
+                                    shadowElevation = 12f
+                                    shape = indicatorShape
+                                    clip = true
                                 }
-                            )
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = 0.30f),
+                                            Color.White.copy(alpha = 0.13f),
+                                            Color.White.copy(alpha = 0.20f)
+                                        )
+                                    ),
+                                    indicatorShape
+                                )
+                                .border(
+                                    1.dp,
+                                    Color.White.copy(alpha = 0.42f),
+                                    indicatorShape
+                                )
+                        )
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            nexCamFilterOptions.forEach { filter ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(nexCamFilterItemHeight),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = filter.label,
+                                        fontSize = 12.sp,
+                                        color = if (selectedNexCamFilter == filter) {
+                                            Color.Red
+                                        } else {
+                                            Color.White.copy(alpha = 0.78f)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
