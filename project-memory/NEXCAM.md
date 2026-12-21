@@ -19,6 +19,20 @@ Dokumen ini adalah catatan kerja permanen proyek NexCam. Perbarui setiap kali ad
 7. Semua kandidat rilis dipublikasikan sebagai **Beta** terlebih dahulu. Jangan promosikan ke Stable sebelum pengguna menguji Beta dan menyetujuinya.
 8. Saat melanjutkan pekerjaan, periksa status Actions, commit, release, dan isi workflow terbaru. Jangan mengulang status atau nomor build lama tanpa verifikasi.
 
+## Kebijakan perubahan tanpa kejutan — WAJIB
+
+Pengguna meminta agar tidak ada perubahan NexCam yang terjadi diam-diam atau tanpa disadari. Terapkan aturan berikut pada setiap sesi dan setiap commit:
+
+1. **Tidak boleh ada perubahan tersembunyi.** Sebelum mengubah kode, konfigurasi, dependency, workflow, UI, perilaku aplikasi, atau dokumentasi yang berdampak pada produk, jelaskan secara singkat apa yang akan diubah dan alasannya. Untuk tugas yang sudah jelas diminta pengguna, pengumuman singkat cukup; jangan meminta persetujuan berulang untuk detail implementasi yang memang diperlukan.
+2. **Batasi ruang lingkup.** Ubah hanya bagian yang diperlukan untuk permintaan aktif. Jangan melakukan refactor, merapikan kode, mengganti desain, mengubah default, menghapus fitur, mengganti dependency, atau mengubah perilaku lain sebagai bonus tanpa permintaan/izin yang jelas.
+3. **Jaga keputusan yang sudah disepakati.** Jangan mengubah posisi kontrol, label, warna, alur Photo/Video, pengaturan kamera, format hasil, atau preferensi desain yang sudah disetujui kecuali pengguna memintanya atau perubahan itu mutlak diperlukan. Jika ada konflik, jelaskan dan tanyakan sebelum mengambil keputusan yang mengubah perilaku/UX.
+4. **Laporkan setiap perubahan.** Setelah perubahan, berikan ringkasan file yang diubah, perilaku sebelum/sesudah, alasan, dan hal yang sengaja tidak diubah. Cantumkan commit SHA dan tautan build bila ada. Jangan hanya mengatakan “sudah diperbaiki”.
+5. **Jangan menyamarkan perubahan sampingan.** Jika saat pengerjaan ditemukan kebutuhan perubahan tambahan di luar ruang lingkup, berhenti sebelum menerapkannya dan jelaskan pilihan serta dampaknya kepada pengguna.
+6. **Jangan mengklaim tanpa bukti.** Bedakan perubahan yang baru ditulis, yang berhasil dikompilasi, yang lolos smoke test, dan yang sudah diverifikasi langsung oleh pengguna. Build sukses bukan bukti seluruh fitur bekerja.
+7. **Dokumentasikan keputusan.** Perbarui bagian project memory ini untuk keputusan baru, perubahan arsitektur/perilaku, atau pengecualian terhadap aturan. Baca kembali aturan ini sebelum setiap pekerjaan NexCam berikutnya.
+
+**Prinsip utama:** tidak ada perubahan produk yang tidak dilaporkan; tidak ada perubahan di luar permintaan yang dilakukan diam-diam. Otomatisasi build boleh berjalan sesuai workflow yang sudah disepakati, tetapi perubahan source tetap harus transparan dan dapat ditelusuri lewat commit.
+
 ## Sasaran produk dan perangkat
 
 - NexCam adalah aplikasi kamera Android yang dikembangkan dari basis Google Jetpack Camera App.
@@ -116,8 +130,7 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - Pengguna melaporkan pilihan UHD masih menghasilkan/menampilkan FHD pada pengujian langsung.
 - Diagnosis kode: sesi kamera menghitung mode stabilisasi dari preferensi AUTO. Pada kombinasi perangkat tertentu, EIS/video stabilization dapat membuat CameraX menurunkan kualitas stream dari UHD ke FHD.
 - Commit `e9b87a5` mengubah resolusi sesi: saat UHD dipilih, mode stabilisasi aktif dipaksa OFF agar UHD diprioritaskan; preferensi stabilisasi pengguna tetap tersimpan dan dipakai lagi saat memilih HD/FHD.
-- Ini adalah mitigasi kompatibilitas, belum bukti bahwa POCO X8 Pro sudah menghasilkan file 3840x2160. Verifikasi wajib: tes build, smoke test emulator, lalu pengguna memeriksa resolusi file hasil rekaman di perangkat.
-
+- Ini adalah mitigasi kompatibilitas, belum bukti bahwa POCO X8 Pro sudah menghasilkan file 3840×2160. Verifikasi wajib: tes build, smoke test emulator, lalu pengguna memeriksa resolusi file hasil rekaman di perangkat.
 
 
 ## Follow-up after Beta build #123
@@ -152,7 +165,7 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - Follow-up commit `3de8779` added the filter-controls slot, preview parameter, and filtered-copy save callback. Its build #166 passed Gradle compilation and launcher-icon packaging; KVM setup passed and the Android API 35 smoke test was running at the last check.
 - Follow-up commit `35a8aea` caches the filtered preview bitmap across unrelated recompositions. The workflow release-note commit is `ff24affa`; its build #168 also passed Gradle compilation, icon packaging, and KVM setup. Emulator smoke test was still running at the last check.
 - README filter documentation commit: `ac45b36`. Project-memory update commit: `babc907`.
-- Do not mark the feature complete yet: wait for #168 emulator smoke test and Beta release; then exercise the filter controls on an emulator with a captured image and verify a saved filtered copy.
+- Do not mark the feature complete yet: wait for #168 emulator smoke test and Beta release; then exercise the filter controls on an emulator with a captured image and verify a saved filtered JPEG.
 
 
 ## Beta #168 release and emulator follow-up — 21 December 2026
