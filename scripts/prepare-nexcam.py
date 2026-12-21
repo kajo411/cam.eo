@@ -1692,6 +1692,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:settings"))
     implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.extensions)
     implementation(libs.futures.ktx)
