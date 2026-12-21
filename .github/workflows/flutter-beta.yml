@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: cameo-flutter-beta-${{ github.ref }}
@@ -69,3 +69,32 @@ jobs:
             adb shell monkey -p com.eo.cam 1
             sleep 5
             adb shell pidof com.eo.cam
+
+  publish-beta:
+    needs: [analyze-and-test, emulator-smoke]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download tested APK
+        uses: actions/download-artifact@v4
+        with:
+          name: cam.eo-flutter-beta-${{ github.run_number }}
+          path: release-assets
+      - name: Publish short-lived Beta prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: flutter-beta-${{ github.run_number }}
+          name: "cam.eo Flutter Beta #${{ github.run_number }}"
+          prerelease: true
+          files: release-assets/app-debug.apk
+          body: |
+            ## cam.eo Flutter Beta
+
+            - [x] Flutter analysis passed
+            - [x] Widget tests passed
+            - [x] Debug APK built
+            - [x] TESTED BY EMULATOR: PASS
+            - [ ] Real-device camera testing
+
+            This is an experimental Beta build. It is not Stable and should be removed after one day unless explicitly retained.
+

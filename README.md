@@ -38,7 +38,7 @@ flutter build apk --debug
 
 APK: `build/app/outputs/flutter-apk/app-debug.apk`.
 
-The dedicated Flutter Beta workflow runs dependency resolution, analysis, widget tests, an Android debug APK build, and an emulator install/launch smoke test. Test artifacts are retained for one day.
+The dedicated Flutter Beta workflow runs dependency resolution, analysis, widget tests, an Android debug APK build, and an emulator install/launch smoke test before publishing a short-lived GitHub prerelease. Beta prereleases older than 24 hours are automatically deleted; Stable releases are not touched.
 
 ## Hardware-dependent behavior
 

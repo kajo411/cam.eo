@@ -1,0 +1,35 @@
+name: cam.eo Beta Release Cleanup
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cameo-beta-release-cleanup
+  cancel-in-progress: false
+
+jobs:
+  delete-expired-beta-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete Flutter Beta prereleases older than 24 hours
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff="$(date -u -d '24 hours ago' +%s)"
+          gh release list --repo "${GITHUB_REPOSITORY}" --limit 100 --json tagName,createdAt,isPrerelease |
+            jq -r --arg cutoff "$cutoff" '
+              .[]
+              | select(.isPrerelease == true)
+              | select(.tagName | startswith("flutter-beta-"))
+              | select((.createdAt | fromdateiso8601) < ($cutoff | tonumber))
+              | .tagName
+            ' |
+            while IFS= read -r tag; do
+              [ -z "$tag" ] && continue
+              gh release delete "$tag" --repo "${GITHUB_REPOSITORY}" --cleanup-tag --yes
+            done
