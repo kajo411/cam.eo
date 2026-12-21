@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-labelledby="title desc">
+<title id="title">NexCam White Lens</title><desc id="desc">White camera body, glossy dark lens with blue-violet reflections, and a red status dot.</desc>
+<defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e7eaf2"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a66be8"/><stop offset=".48" stop-color="#252b58"/><stop offset="1" stop-color="#39baff"/></linearGradient><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#555b68"/><stop offset=".5" stop-color="#090b10"/><stop offset="1" stop-color="#343946"/></linearGradient></defs>
+<rect width="108" height="108" rx="24" fill="#17191f"/>
+<path d="M30 31h8l4-5h24l4 5h8c5 0 7 3 7 8v35c0 5-3 8-8 8H31c-5 0-8-3-8-8V39c0-5 2-8 7-8Z" fill="url(#body)"/>
+<circle cx="54" cy="56" r="29" fill="#cfd3dd"/><circle cx="54" cy="56" r="26" fill="url(#rim)"/><circle cx="54" cy="56" r="20" fill="#10131d" stroke="#596070" stroke-width="2"/><circle cx="54" cy="56" r="16" fill="url(#glass)"/>
+<path d="M42 47a16 16 0 0 1 18-6l-7 15Z" fill="#e8c5ff" opacity=".5"/><path d="M54 56l14 4a16 16 0 0 1-15 12Z" fill="#45c7ff" opacity=".28"/><circle cx="54" cy="56" r="7" fill="#111521" stroke="#697386" stroke-width="1.5"/><circle cx="76" cy="38" r="4.2" fill="#f20d18"/><circle cx="75" cy="36.8" r="1.1" fill="#ff8589"/>
+</svg>
