@@ -2229,9 +2229,11 @@ import androidx.compose.material3.ListItemDefaults""",
 )
 replace_once(
     settings_components,
-    """import androidx.compose.material3.TopAppBar""",
     """import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults""",
+""",
+    """import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+""",
     "settings top bar colors import"
 )
 replace_once(
