@@ -154,8 +154,9 @@ replace_once(
     preview_screen,
     """import android.util.Log""",
     """import android.net.Uri
-import android.util.Log""",
-    "PreviewScreen Uri import",
+import android.util.Log
+import androidx.compose.foundation.layout.statusBarsPadding""",
+    "PreviewScreen Uri and status bar inset imports",
 )
 replace_once(
     preview_screen,
@@ -2149,6 +2150,7 @@ replace_once(
                     letterSpacing = 2.4.sp,""",
     """                modifier = slotModifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 5.dp)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     .background(
