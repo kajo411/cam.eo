@@ -866,7 +866,7 @@ enum class NexCamPhotoFilter(val label: String) {
     OFF("OFF"),
     NAT("NAT"),
     VIV("VIV"),
-    HCNAT("HCNAT");
+    BWHC("BWHC");
 
     fun apply(source: Bitmap): Bitmap {
         if (this == OFF) return source
@@ -891,14 +891,18 @@ enum class NexCamPhotoFilter(val label: String) {
                     0f, 0f, 0f, 1f, 0f
                 )))
             }
-            HCNAT -> {
-                matrix.setSaturation(0.88f)
-                matrix.postConcat(ColorMatrix(floatArrayOf(
-                    1.18f, 0f, 0f, 0f, -12f,
-                    0f, 1.18f, 0f, 0f, -12f,
-                    0f, 0f, 1.18f, 0f, -12f,
+            BWHC -> {
+                // Convert to luminance first, then apply a strong contrast curve.
+                val r = 0.2126f * 1.55f
+                val g = 0.7152f * 1.55f
+                val b = 0.0722f * 1.55f
+                val offset = -70.125f
+                matrix.set(floatArrayOf(
+                    r, g, b, 0f, offset,
+                    r, g, b, 0f, offset,
+                    r, g, b, 0f, offset,
                     0f, 0f, 0f, 1f, 0f
-                )))
+                ))
             }
         }
         val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
@@ -1178,7 +1182,7 @@ enum class NexCamLiveFilter(val label: String) {
     OFF("OFF"),
     NAT("NAT"),
     VIV("VIV"),
-    HCNAT("HCNAT");
+    BWHC("BWHC");
 
     fun renderEffect(): RenderEffect? {
         if (this == OFF) return null
@@ -1203,14 +1207,18 @@ enum class NexCamLiveFilter(val label: String) {
                     0f, 0f, 0f, 1f, 0f
                 )))
             }
-            HCNAT -> {
-                matrix.setSaturation(0.88f)
-                matrix.postConcat(ColorMatrix(floatArrayOf(
-                    1.18f, 0f, 0f, 0f, -12f,
-                    0f, 1.18f, 0f, 0f, -12f,
-                    0f, 0f, 1.18f, 0f, -12f,
+            BWHC -> {
+                // Convert to luminance first, then apply a strong contrast curve.
+                val r = 0.2126f * 1.55f
+                val g = 0.7152f * 1.55f
+                val b = 0.0722f * 1.55f
+                val offset = -70.125f
+                matrix.set(floatArrayOf(
+                    r, g, b, 0f, offset,
+                    r, g, b, 0f, offset,
+                    r, g, b, 0f, offset,
                     0f, 0f, 0f, 1f, 0f
-                )))
+                ))
             }
         }
         return RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(matrix))
@@ -1377,7 +1385,7 @@ replace_once(
     )
     }
 }""",
-    "render OFF NAT VIV HCNAT selector on camera screen",
+    "render OFF NAT VIV BWHC selector on camera screen",
 )
 
-print("Prepared NexCam: Android 15 minimum and live viewfinder filters OFF/NAT/VIV/HCNAT.")
+print("Prepared NexCam: Android 15 minimum and live viewfinder filters OFF/NAT/VIV/BWHC.")
