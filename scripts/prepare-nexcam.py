@@ -1661,22 +1661,18 @@ replace_once(
                                 val isSelected = kotlin.math.abs(activeZoom - ratio) < 0.04f
                                 Box(
                                     modifier = Modifier
-                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                        .widthIn(min = 42.dp)
+                                        .height(38.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
                                         .background(
-                                            if (isSelected) Color.White.copy(alpha = 0.18f)
-                                            else Color.Black.copy(alpha = 0.42f)
-                                        )
-                                        .border(
-                                            1.dp,
-                                            if (isSelected) Color.White.copy(alpha = 0.52f)
-                                            else Color.White.copy(alpha = 0.14f),
-                                            androidx.compose.foundation.shape.RoundedCornerShape(50)
+                                            if (isSelected) Color.White.copy(alpha = 0.20f)
+                                            else Color.Transparent
                                         )
                                         .clickable {
                                             nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             animateZoomTo(ratio, LensToZoom.PRIMARY)
                                         }
-                                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                                        .padding(horizontal = 9.dp, vertical = 7.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -1685,9 +1681,9 @@ replace_once(
                                         } else {
                                             "${ratio}x"
                                         },
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = Color.White
+                                        fontSize = if (isSelected) 13.sp else 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.82f)
                                     )
                                 }
                             }
