@@ -693,6 +693,7 @@ icon_png.write_bytes(icon_bytes)
 legacy_icon = res / "mipmap-nodpi/nexcam_launcher.png"
 legacy_icon.parent.mkdir(parents=True, exist_ok=True)
 legacy_icon.write_bytes(icon_bytes)
+print("Prepared NexCam adaptive icon and legacy bitmap launcher resources.")
 
 # Add a short, premium blur-and-focus transition when switching Photo/Video or
 # front/rear cameras. Blur is applied to the embedded TextureView-backed
