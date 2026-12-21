@@ -122,7 +122,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="upstream/dist/cam.eo-beta-${{ github.run_number }}.apk"
-          test -n "$APK"
+          test -f "$APK"
           TAG="cameo-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
           DATE_LABEL="$(TZ=Asia/Jakarta date +'%d-%m-%Y/%-I:%M%P')"
           NOTES_FILE="/tmp/cameo-release-notes.md"
