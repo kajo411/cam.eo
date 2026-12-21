@@ -512,13 +512,27 @@ replace_once(
                         targetFrameRate = currentCameraSettings.targetFrameRate,
                         cameraConstraints = cameraConstraints
                     )""",
-    """                    val resolvedStabilizationMode = resolveStabilizationMode(
-                        requestedStabilizationMode = currentCameraSettings.stabilizationMode,
-                        captureMode = currentCameraSettings.captureMode,
-                        targetFrameRate = currentCameraSettings.targetFrameRate,
-                        cameraConstraints = cameraConstraints
-                    )""",
-    "keep requested EIS active for UHD when supported",
+    """                    val resolvedStabilizationMode = if (
+                        currentCameraSettings.captureMode == CaptureMode.VIDEO_ONLY &&
+                        currentCameraSettings.videoQuality == VideoQuality.UHD
+                    ) {
+                        // 4K stream combinations commonly reject EIS. Prefer hardware OIS
+                        // when available; otherwise leave stabilization off rather than
+                        // preventing UHD recording from binding.
+                        if (StabilizationMode.OPTICAL in cameraConstraints.supportedStabilizationModes) {
+                            StabilizationMode.OPTICAL
+                        } else {
+                            StabilizationMode.OFF
+                        }
+                    } else {
+                        resolveStabilizationMode(
+                            requestedStabilizationMode = currentCameraSettings.stabilizationMode,
+                            captureMode = currentCameraSettings.captureMode,
+                            targetFrameRate = currentCameraSettings.targetFrameRate,
+                            cameraConstraints = cameraConstraints
+                        )
+                    }""",
+    "prioritize UHD-compatible optical stabilization over EIS",
 )
 
 # Keep the rear lens quality preference across flips. The front lens automatically
