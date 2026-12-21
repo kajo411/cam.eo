@@ -3,7 +3,6 @@
 from pathlib import Path
 import re
 import sys
-import urllib.request
 
 def replace_once(path: Path, old: str, new: str, description: str) -> None:
     source = path.read_text()
@@ -636,81 +635,59 @@ replace_once(
     "remove Auto/hybrid capture mode and keep explicit Photo/Video choices",
 )
 
-# Use an original, Google Camera-inspired multicolor NexCam launcher mark.
+# Use the exact PNG committed in the repository at the user's request.
+# Do not resize, recolor, crop, or otherwise transform this source artwork.
+repo_root = Path(__file__).resolve().parent.parent
+uploaded_icon = repo_root / "file_000000000b608211b7d1505791f875a5.png"
+if not uploaded_icon.is_file():
+    raise SystemExit(f"Required uploaded NexCam icon is missing from the repository: {uploaded_icon}")
+icon_bytes = uploaded_icon.read_bytes()
+if not icon_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    raise SystemExit("The requested repository launcher icon is not a valid PNG")
+
 manifest = root / "app/src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text()
 match = re.search("<application" + chr(92) + "b[^>]*>", manifest_text, flags=re.DOTALL)
 if not match:
     raise SystemExit("Could not locate Android application manifest element")
 tag = match.group(0)
-tag, count = re.subn("android:icon" + chr(92) + 's*="[^"]+"', 'android:icon="@mipmap/nexcam_launcher"', tag, count=1)
-if count != 1:
-    raise SystemExit("Could not safely replace launcher icon reference")
-if re.search("android:roundIcon" + chr(92) + "s*=", tag):
-    tag = re.sub("android:roundIcon" + chr(92) + 's*="[^"]+"', 'android:roundIcon="@mipmap/nexcam_launcher"', tag, count=1)
-else:
+tag, icon_count = re.subn("android:icon" + chr(92) + 's*="[^"]+"', 'android:icon="@mipmap/nexcam_launcher"', tag, count=1)
+if icon_count != 1:
+    raise SystemExit("Could not safely set android:icon to the uploaded NexCam artwork")
+tag, round_count = re.subn("android:roundIcon" + chr(92) + 's*="[^"]+"', 'android:roundIcon="@mipmap/nexcam_launcher"', tag, count=1)
+if round_count == 0:
     tag = tag[:-1] + ' android:roundIcon="@mipmap/nexcam_launcher">'
 manifest.write_text(manifest_text[:match.start()] + tag + manifest_text[match.end():])
 
-# Fail the build immediately if either launcher entry point does not reference
-# the generated NexCam icon. This catches manifest/resource regressions.
 patched_manifest = manifest.read_text()
 application_tag = re.search("<application" + chr(92) + "b[^>]*>", patched_manifest, flags=re.DOTALL)
-if not application_tag or '@mipmap/nexcam_launcher' not in application_tag.group(0):
+if not application_tag or 'android:icon="@mipmap/nexcam_launcher"' not in application_tag.group(0):
     raise SystemExit("NexCam launcher icon was not applied to android:icon")
 if 'android:roundIcon="@mipmap/nexcam_launcher"' not in application_tag.group(0):
     raise SystemExit("NexCam launcher icon was not applied to android:roundIcon")
 
 res = root / "app/src/main/res"
 (res / "values").mkdir(parents=True, exist_ok=True)
-(res / "drawable").mkdir(parents=True, exist_ok=True)
+(res / "drawable-nodpi").mkdir(parents=True, exist_ok=True)
+(res / "mipmap-nodpi").mkdir(parents=True, exist_ok=True)
 (res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
-(res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
 (res / "values/nexcam_icon_colors.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
 <resources><color name="nexcam_icon_background">#202124</color></resources>
 ''')
-# Use the exact generated NexCam artwork committed in this repository.
-icon_url = "https://raw.githubusercontent.com/kajo411/nexcam/main/assets/nexcam-white-lens.png"
-icon_png = res / "drawable-nodpi/nexcam_launcher.png"
-icon_png.parent.mkdir(parents=True, exist_ok=True)
-try:
-    with urllib.request.urlopen(icon_url, timeout=30) as response:
-        icon_bytes = response.read()
-except Exception as error:
-    raise SystemExit(f"Could not download the official NexCam launcher artwork: {error}")
-if not icon_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
-    raise SystemExit("Classic NexCam launcher artwork is not a valid PNG")
-icon_png.write_bytes(icon_bytes)
+drawable_icon = res / "drawable-nodpi/nexcam_launcher.png"
+legacy_icon = res / "mipmap-nodpi/nexcam_launcher.png"
+drawable_icon.write_bytes(icon_bytes)
+legacy_icon.write_bytes(icon_bytes)
+if drawable_icon.read_bytes() != uploaded_icon.read_bytes() or legacy_icon.read_bytes() != uploaded_icon.read_bytes():
+    raise SystemExit("Packaged NexCam launcher PNG differs from the requested repository image")
 (res / "mipmap-anydpi-v26/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/nexcam_icon_background"/>
     <foreground android:drawable="@drawable/nexcam_launcher"/>
 </adaptive-icon>
 ''')
-# Provide a real bitmap mipmap for Android versions below API 26.
-# Keep the adaptive icon XML for API 26+ and avoid an XML-only legacy mipmap,
-# which some launchers fail to resolve consistently.
-legacy_icon = res / "mipmap-nodpi/nexcam_launcher.png"
-legacy_icon.parent.mkdir(parents=True, exist_ok=True)
-legacy_icon.write_bytes(icon_bytes)
-print("Prepared NexCam adaptive icon and legacy bitmap launcher resources.")
-
-# Point both launcher entry points at the NexCam artwork. The upstream manifest
-# otherwise keeps Google's default ic_launcher resources, so packaging a separate
-# NexCam bitmap alone does not change the icon shown by Android launchers.
-manifest = root / "app/src/main/AndroidManifest.xml"
-replace_once(
-    manifest,
-    'android:icon="@mipmap/ic_launcher"',
-    'android:icon="@mipmap/nexcam_launcher"',
-    "NexCam launcher icon reference",
-)
-replace_once(
-    manifest,
-    'android:roundIcon="@mipmap/ic_launcher_round"',
-    'android:roundIcon="@mipmap/nexcam_launcher"',
-    "NexCam round launcher icon reference",
-)
+print(f"Prepared the exact user-requested NexCam launcher PNG without modification: {uploaded_icon.name}")
+print(f"Source bytes: {len(icon_bytes)}; SHA-256: {__import__('hashlib').sha256(icon_bytes).hexdigest()}")
 
 # Add a short, premium blur-and-focus transition when switching Photo/Video or
 # front/rear cameras. Blur is applied to the embedded TextureView-backed
