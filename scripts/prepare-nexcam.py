@@ -1271,6 +1271,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -1296,6 +1297,7 @@ replace_once(
     """    CaptureScaffold(
         captureUiState = readyStateProvider,""",
     """    var selectedNexCamFilter by remember { mutableStateOf(NexCamLiveFilter.OFF) }
+    var showNexCamFilters by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalNexCamLiveFilter provides selectedNexCamFilter) {
     CaptureScaffold(
         captureUiState = readyStateProvider,""",
@@ -1370,14 +1372,18 @@ replace_once(
                         .horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("FILTER", modifier = Modifier.padding(end = 6.dp))
-                    NexCamLiveFilter.values().forEach { filter ->
-                        FilterChip(
-                            selected = selectedNexCamFilter == filter,
-                            onClick = { selectedNexCamFilter = filter },
-                            label = { Text(filter.label) },
-                            modifier = Modifier.padding(horizontal = 3.dp)
-                        )
+                    Button(onClick = { showNexCamFilters = !showNexCamFilters }) {
+                        Text(if (showNexCamFilters) "CLOSE FILTERS" else "FILTER")
+                    }
+                    if (showNexCamFilters) {
+                        NexCamLiveFilter.values().forEach { filter ->
+                            FilterChip(
+                                selected = selectedNexCamFilter == filter,
+                                onClick = { selectedNexCamFilter = filter },
+                                label = { Text(filter.label) },
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
                     }
                 }
             }
