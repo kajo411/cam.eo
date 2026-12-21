@@ -23,7 +23,7 @@ NexCam targets Android 15 (API 35) and newer.
 
 ## Photo filters
 
-The camera screen includes **OFF**, **NAT**, **VIV**, and **HCNAT** live viewfinder filters. The post-capture photo editor also includes these looks. Saving a filtered image creates a separate JPEG copy in the camera gallery; the original capture is kept unchanged. Video files are not modified by photo filters.
+The camera screen includes **OFF**, **NAT**, **VIV**, and **BWHC** live viewfinder filters. BWHC applies a monochrome black-and-white look with strong contrast in both the live viewfinder and post-capture editor. Saving a filtered image creates a separate JPEG copy in the camera gallery; the original capture is kept unchanged. Video files are not modified by photo filters.
 
 ## Download
 
