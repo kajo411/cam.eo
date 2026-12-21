@@ -212,7 +212,8 @@ replace_once(
     capture_scaffold,
     """import com.google.jetpackcamera.model.LensToZoom""",
     """import com.google.jetpackcamera.model.LensToZoom
-import com.google.jetpackcamera.model.VideoQuality""",
+import com.google.jetpackcamera.model.VideoQuality
+import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.HdrIndicator""",
     "VideoQuality model import",
 )
 replace_once(
@@ -260,7 +261,11 @@ replace_once(
 )
 replace_once(
     capture_scaffold,
-    """            VideoQualityIcon(
+    """            HdrIndicator(
+                hdrUiState = currentUiState().hdrUiState,
+                modifier = Modifier.testTag("nexcam_hdr_status")
+            )
+            VideoQualityIcon(
                 videoQuality = videoQualityState.value,
                 modifier = Modifier.testTag(VIDEO_QUALITY_TAG)
             )
