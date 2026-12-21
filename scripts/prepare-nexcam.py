@@ -1591,14 +1591,49 @@ replace_once(
 camera_session = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/CameraSession.kt"
 replace_once(
     camera_session,
-    """    if (needsUpdate) {
-        Camera2CameraControl.from(camera.cameraControl)""",
+    """    val camera2OptionsBuilder = CaptureRequestOptions.Builder()
+    updateCamera2RequestOptions(""",
     """    val activeSubModeProvider = sessionSettings?.activeCaptureSubMode?.let { subModeKey ->
         captureSubModeProviders[subModeKey]
     }
-    val extendedSceneMode = activeSubModeProvider?.camera2ExtendedSceneMode(camera.cameraInfo)
-    val standardSceneMode = activeSubModeProvider?.camera2SceneMode(camera.cameraInfo)
-    if (prevTransientSettings == null && extendedSceneMode != null) {
+    val activeHalExtendedSceneMode =
+        activeSubModeProvider?.camera2ExtendedSceneMode(camera.cameraInfo)
+    val activeHalSceneMode = activeSubModeProvider?.camera2SceneMode(camera.cameraInfo)
+
+    val camera2OptionsBuilder = CaptureRequestOptions.Builder()
+    updateCamera2RequestOptions(""",
+    "resolve Portrait HAL modes in CameraSessionContext",
+)
+call_old = """        sessionSettings,
+        camera2OptionsBuilder
+    )"""
+call_new = """        sessionSettings,
+        activeHalExtendedSceneMode,
+        activeHalSceneMode,
+        camera2OptionsBuilder
+    )"""
+camera_session_source = camera_session.read_text()
+call_count = camera_session_source.count(call_old)
+if call_count != 2:
+    raise SystemExit(f"Expected two Camera2 request helper call sites, found {call_count}")
+camera_session.write_text(camera_session_source.replace(call_old, call_new))
+replace_once(
+    camera_session,
+    """    sessionSettings: PerpetualSessionSettings.SingleCamera?,
+    optionsBuilder: CaptureRequestOptions.Builder
+) {""",
+    """    sessionSettings: PerpetualSessionSettings.SingleCamera?,
+    extendedSceneMode: Int?,
+    standardSceneMode: Int?,
+    optionsBuilder: CaptureRequestOptions.Builder
+) {""",
+    "pass HAL Portrait modes into Camera2 request helper",
+)
+replace_once(
+    camera_session,
+    """    if (needsUpdate) {
+        Camera2CameraControl.from(camera.cameraControl)""",
+    """    if (prevTransientSettings == null && extendedSceneMode != null) {
         optionsBuilder.setCaptureRequestOption(
             CaptureRequest.CONTROL_MODE,
             CameraMetadata.CONTROL_MODE_USE_EXTENDED_SCENE_MODE
