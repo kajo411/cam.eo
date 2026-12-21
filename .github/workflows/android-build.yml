@@ -38,6 +38,7 @@ jobs:
         run: |
           mkdir -p project-memory
           PREVIOUS_BUILD_SHA="$(sed -n 's/^- Source commit: //p' project-memory/LAST_BUILD.md 2>/dev/null | head -n 1)"
+          echo "PREVIOUS_BUILD_SHA=$PREVIOUS_BUILD_SHA" >> "$GITHUB_ENV"
           cat > project-memory/LAST_BUILD.md <<EOF
           # NexCam last build source
 
