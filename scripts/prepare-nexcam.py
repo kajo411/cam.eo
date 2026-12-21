@@ -1282,6 +1282,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
@@ -1315,7 +1316,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp""",
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.weight""",
     "camera filter selector Compose imports",
 )
 replace_once(
@@ -1328,7 +1331,8 @@ import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState""",
+import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
+import com.google.jetpackcamera.ui.uistate.capture.ZoomControlUiState""",
     "camera filter selector imports",
 )
 replace_once(
@@ -1589,6 +1593,119 @@ replace_once(
     )
     }""",
     "place filter selector directly above the native zoom controls",
+)
+
+# Give the camera a restrained Leica-inspired identity bar and use the camera's
+# actual supported zoom stops as tactile focal-length selectors.
+replace_once(
+    preview_screen,
+    """        zoomControls = { slotModifier ->""",
+    """        topBar = { slotModifier ->
+            Row(
+                modifier = slotModifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "cam.eo",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 2.4.sp,
+                    color = Color.White
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(start = 5.dp)
+                        .width(4.dp)
+                        .height(4.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(Color(0xFFE53935))
+                )
+                Spacer(Modifier.weight(1f))
+                CaptureScaffoldDefaults.TopBar(
+                    uiState = readyStateProvider,
+                    modifier = Modifier.weight(1f),
+                    orientation = orientation
+                )
+            }
+        },
+        zoomControls = { slotModifier ->""",
+    "cam.eo identity top bar and native status indicators",
+)
+replace_once(
+    preview_screen,
+    """                    CaptureScaffoldDefaults.ZoomControls(
+                        uiState = readyStateProvider().zoomControlUiState,
+                        onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
+                        modifier = Modifier
+                            .fillMaxWidth(0.76f)
+                            .graphicsLayer {
+                                scaleX = 0.92f
+                                scaleY = 0.92f
+                                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            }
+                    )""",
+    """                    val zoomUiState = readyStateProvider().zoomControlUiState
+                    if (zoomUiState is ZoomControlUiState.Enabled) {
+                        val activeZoom = zoomUiState.animatingToValue
+                            ?: zoomUiState.primarySettingZoomRatio
+                            ?: zoomUiState.primaryZoomRatio
+                            ?: zoomUiState.initialZoomRatio
+                            ?: 1f
+                        Row(
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            zoomUiState.zoomLevels.forEach { ratio ->
+                                val isSelected = kotlin.math.abs(activeZoom - ratio) < 0.04f
+                                Box(
+                                    modifier = Modifier
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                        .background(
+                                            if (isSelected) Color.White.copy(alpha = 0.18f)
+                                            else Color.Black.copy(alpha = 0.42f)
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (isSelected) Color.White.copy(alpha = 0.52f)
+                                            else Color.White.copy(alpha = 0.14f),
+                                            androidx.compose.foundation.shape.RoundedCornerShape(50)
+                                        )
+                                        .clickable {
+                                            nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            animateZoomTo(ratio, LensToZoom.PRIMARY)
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (ratio == ratio.toInt().toFloat()) {
+                                            "${ratio.toInt()}x"
+                                        } else {
+                                            "${ratio}x"
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        CaptureScaffoldDefaults.ZoomControls(
+                            uiState = zoomUiState,
+                            onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
+                            modifier = Modifier
+                                .fillMaxWidth(0.76f)
+                                .graphicsLayer {
+                                    scaleX = 0.92f
+                                    scaleY = 0.92f
+                                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                }
+                        )
+                    }""",
+    "native camera zoom stops as Leica-inspired focal length selector",
 )
 
 
