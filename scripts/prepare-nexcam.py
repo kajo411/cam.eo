@@ -1323,7 +1323,12 @@ replace_once(
     """import com.google.jetpackcamera.ui.components.capture.CaptureScaffoldDefaults""",
     """import com.google.jetpackcamera.ui.components.capture.CaptureScaffoldDefaults
 import com.google.jetpackcamera.ui.components.capture.LocalNexCamLiveFilter
-import com.google.jetpackcamera.ui.components.capture.NexCamLiveFilter""",
+import com.google.jetpackcamera.ui.components.capture.NexCamLiveFilter
+import com.google.jetpackcamera.model.CaptureMode
+import com.google.jetpackcamera.model.DynamicRange
+import com.google.jetpackcamera.model.ImageOutputFormat
+import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
+import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState",
     "camera filter selector imports",
 )
 replace_once(
@@ -1332,6 +1337,7 @@ replace_once(
         captureUiState = readyStateProvider,""",
     """    var selectedNexCamFilter by remember { mutableStateOf(NexCamLiveFilter.OFF) }
     var showNexCamFilters by remember { mutableStateOf(false) }
+    var showNexCamHdrMenu by remember { mutableStateOf(false) }
     val nexCamHaptics = LocalHapticFeedback.current
     val nexCamFilterOptions = NexCamLiveFilter.values()
     val nexCamFilterItemHeight = 42.dp
@@ -1392,6 +1398,68 @@ replace_once(
                             transformOrigin = TransformOrigin(0.5f, 0.5f)
                         }
                 )
+
+                val hdrState = readyStateProvider().hdrUiState
+                if (hdrState is HdrUiState.Available && hdrState.isSupported) {
+                    Box(
+                        modifier = Modifier.align(Alignment.CenterStart)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.16f))
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.26f),
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                                )
+                                .clickable {
+                                    nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showNexCamHdrMenu = true
+                                }
+                                .padding(horizontal = 9.dp)
+                                .height(26.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "HDR",
+                                fontSize = 9.sp,
+                                color = if (showNexCamHdrMenu) Color.Red else Color.White
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showNexCamHdrMenu,
+                            onDismissRequest = { showNexCamHdrMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("OFF") },
+                                onClick = {
+                                    val mode = (readyStateProvider().quickSettingsUiState as? com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState.Available)
+                                        ?.captureModeUiState as? CaptureModeUiState.Available
+                                    when (mode?.selectedCaptureMode) {
+                                        CaptureMode.IMAGE_ONLY -> viewModel.quickSettingsController.setImageFormat(ImageOutputFormat.JPEG)
+                                        CaptureMode.VIDEO_ONLY -> viewModel.quickSettingsController.setDynamicRange(DynamicRange.SDR)
+                                        else -> Unit
+                                    }
+                                    showNexCamHdrMenu = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("HDR") },
+                                onClick = {
+                                    val mode = (readyStateProvider().quickSettingsUiState as? com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState.Available)
+                                        ?.captureModeUiState as? CaptureModeUiState.Available
+                                    when (mode?.selectedCaptureMode) {
+                                        CaptureMode.IMAGE_ONLY -> viewModel.quickSettingsController.setImageFormat(ImageOutputFormat.JPEG_ULTRA_HDR)
+                                        CaptureMode.VIDEO_ONLY -> viewModel.quickSettingsController.setDynamicRange(DynamicRange.HLG10)
+                                        else -> Unit
+                                    }
+                                    showNexCamHdrMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
 
                 AnimatedVisibility(
                     visible = showNexCamFilters,
