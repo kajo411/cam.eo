@@ -850,3 +850,164 @@ if quality_count != 1:
 camera_system.write_text(camera_source)
 
 print("Prepared NexCam: app identity applied and camera thumbnail opens Android's default Gallery viewer.")
+
+
+# NexCam photo filters: non-destructive post-capture editing.
+filter_file = root / "feature/postcapture/src/main/java/com/google/jetpackcamera/feature/postcapture/NexCamPhotoFilter.kt"
+filter_file.write_text("""package com.google.jetpackcamera.feature.postcapture
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+
+enum class NexCamPhotoFilter(val label: String) {
+    OFF("OFF"),
+    NAT("NAT"),
+    VIV("VIV"),
+    HCNAT("HCNAT");
+
+    fun apply(source: Bitmap): Bitmap {
+        if (this == OFF) return source
+        val matrix = ColorMatrix()
+        when (this) {
+            OFF -> return source
+            NAT -> {
+                matrix.setSaturation(0.92f)
+                matrix.postConcat(ColorMatrix(floatArrayOf(
+                    1.04f, 0f, 0f, 0f, 2f,
+                    0f, 1.04f, 0f, 0f, 2f,
+                    0f, 0f, 1.04f, 0f, 2f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
+            VIV -> {
+                matrix.setSaturation(1.28f)
+                matrix.postConcat(ColorMatrix(floatArrayOf(
+                    1.08f, 0f, 0f, 0f, 0f,
+                    0f, 1.08f, 0f, 0f, 0f,
+                    0f, 0f, 1.08f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
+            HCNAT -> {
+                matrix.setSaturation(0.88f)
+                matrix.postConcat(ColorMatrix(floatArrayOf(
+                    1.18f, 0f, 0f, 0f, -12f,
+                    0f, 1.18f, 0f, 0f, -12f,
+                    0f, 0f, 1.18f, 0f, -12f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
+        }
+        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = ColorMatrixColorFilter(matrix)
+        }
+        Canvas(output).drawBitmap(source, 0f, 0f, paint)
+        return output
+    }
+}
+""")
+
+post_capture = root / "feature/postcapture/src/main/java/com/google/jetpackcamera/feature/postcapture/PostCaptureScreen.kt"
+replace_once(
+    post_capture,
+    """import android.util.Log""",
+    """import android.graphics.Bitmap
+import android.util.Log
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp""",
+    "post-capture photo filter UI imports",
+)
+replace_once(
+    post_capture,
+    """    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {""",
+    """    val context = LocalContext.current
+    var selectedPhotoFilter by remember { mutableStateOf(NexCamPhotoFilter.OFF) }
+
+    LaunchedEffect(Unit) {""",
+    "post-capture selected filter state",
+)
+replace_once(
+    post_capture,
+    """        onSaveMedia = viewModel::saveCurrentMedia,
+        onShareCurrentMedia = viewModel::onShareCurrentMedia,""",
+    """        onSaveMedia = viewModel::saveCurrentMedia,
+        selectedPhotoFilter = selectedPhotoFilter,
+        onPhotoFilterSelected = { selectedPhotoFilter = it },
+        onShareCurrentMedia = viewModel::onShareCurrentMedia,""",
+    "wire post-capture filter state and save action",
+)
+replace_once(
+    post_capture,
+    """    onSaveMedia: () -> Unit,
+    onShareCurrentMedia: () -> Unit,""",
+    """    onSaveMedia: (Bitmap?) -> Unit,
+    selectedPhotoFilter: NexCamPhotoFilter = NexCamPhotoFilter.OFF,
+    onPhotoFilterSelected: (NexCamPhotoFilter) -> Unit = {},
+    onShareCurrentMedia: () -> Unit,""",
+    "post-capture component filter parameters",
+)
+replace_once(
+    post_capture,
+    """                        uiState = uiState.viewerUiState
+                    )""",
+    """                        uiState = uiState.viewerUiState,
+                        photoFilter = selectedPhotoFilter
+                    )""",
+    "apply selected filter to captured image preview",
+)
+replace_once(
+    post_capture,
+    """                saveButton = {
+                    SaveCurrentMediaButton(modifier = it, onClick = onSaveMedia)
+                },""",
+    """                filterControls = { modifier ->
+                    if (uiState.viewerUiState is MediaViewerUiState.Content.Image) {
+                        Row(
+                            modifier = modifier
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            NexCamPhotoFilter.entries.forEach { filter ->
+                                FilterChip(
+                                    selected = selectedPhotoFilter == filter,
+                                    onClick = { onPhotoFilterSelected(filter) },
+                                    label = { Text(filter.label) },
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                saveButton = {
+                    SaveCurrentMediaButton(
+                        modifier = it,
+                        onClick = {
+                            val image = (uiState.viewerUiState as? MediaViewerUiState.Content.Image)
+                                ?.imageBitmap
+                            onSaveMedia(
+                                if (selectedPhotoFilter == NexCamPhotoFilter.OFF || image == null) {
+                                    null
+                                } else {
+                                    selectedPhotoFilter.apply(image)
+                                }
+                            )
+                        }
+                    )
+                },""",
+    "add filter selector and save processed photo copy",
+)
