@@ -1352,19 +1352,24 @@ replace_once(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .graphicsLayer {
-                            scaleX = 0.92f
-                            scaleY = 0.92f
-                            transformOrigin = TransformOrigin(0f, 0.5f)
-                        }
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
                 ) {
-                    CaptureScaffoldDefaults.ZoomControls(
-                        uiState = readyStateProvider().zoomControlUiState,
-                        onChangeZoom = { ratio -> setAbsoluteZoom(ratio, LensToZoom.PRIMARY) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = 0.92f
+                                scaleY = 0.92f
+                                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            }
+                    ) {
+                        CaptureScaffoldDefaults.ZoomControls(
+                            uiState = readyStateProvider().zoomControlUiState,
+                            onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
                 Box {
                     Button(
