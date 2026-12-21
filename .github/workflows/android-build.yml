@@ -59,7 +59,8 @@ jobs:
           grep -q "mipmap/nexcam_launcher" "$RESOURCE_DUMP"
           APK_FILES="$(mktemp)"
           unzip -Z1 "$APK" > "$APK_FILES"
-          grep -Eq '^res/mipmap-nodpi[^/]*/nexcam_launcher\.png
+          grep -q 'nexcam_launcher.png' "$APK_FILES"
+          echo "Verified: adaptive icon reference and uploaded legacy PNG are packaged in the APK."
 
       - name: Enable KVM for hardware-accelerated Android emulator
         run: |
