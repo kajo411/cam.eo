@@ -1190,10 +1190,10 @@ import android.graphics.RenderEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 
 enum class NexCamLiveFilter(val label: String) {
-    OFF("OFF"),
+    BWHC("BWHC"),
     NAT("NAT"),
     VIV("VIV"),
-    BWHC("BWHC");
+    OFF("OFF");
 
     fun renderEffect(): RenderEffect? {
         if (this == OFF) return null
@@ -1336,15 +1336,9 @@ replace_once(
     """    CaptureScaffold(
         captureUiState = readyStateProvider,""",
     """    var selectedNexCamFilter by remember { mutableStateOf(NexCamLiveFilter.OFF) }
-    var showNexCamFilters by remember { mutableStateOf(false) }
     var showNexCamHdrMenu by remember { mutableStateOf(false) }
     val nexCamHaptics = LocalHapticFeedback.current
     val nexCamFilterOptions = NexCamLiveFilter.values()
-    val nexCamFilterItemHeight = 42.dp
-    val selectedNexCamFilterIndex = nexCamFilterOptions.indexOf(selectedNexCamFilter)
-    val nexCamFilterIndicatorOffset by animateDpAsState(
-        targetValue = nexCamFilterItemHeight * selectedNexCamFilterIndex
-    )
     CompositionLocalProvider(LocalNexCamLiveFilter provides selectedNexCamFilter) {
     CaptureScaffold(
         captureUiState = readyStateProvider,""",
@@ -1461,101 +1455,36 @@ replace_once(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = showNexCamFilters,
+                Row(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .offset(y = (-88).dp),
-                    enter = fadeIn() + slideInVertically { it / 2 },
-                    exit = fadeOut() + slideOutVertically { it / 2 }
+                        .offset(y = (-88).dp)
+                        .fillMaxWidth(0.82f),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val indicatorShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-                    Box(
-                        modifier = Modifier
-                            .width(116.dp)
-                            .height(nexCamFilterItemHeight * nexCamFilterOptions.size)
-                    ) {
+                    nexCamFilterOptions.forEach { filter ->
                         Box(
                             modifier = Modifier
-                                .offset(y = nexCamFilterIndicatorOffset)
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                                .fillMaxWidth()
-                                .height(nexCamFilterItemHeight - 2.dp)
-                                .graphicsLayer {
-                                    shadowElevation = 12f
-                                    shape = indicatorShape
-                                    clip = true
+                                .weight(1f)
+                                .clickable {
+                                    nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedNexCamFilter = filter
                                 }
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            Color.White.copy(alpha = 0.30f),
-                                            Color.White.copy(alpha = 0.13f),
-                                            Color.White.copy(alpha = 0.20f)
-                                        )
-                                    ),
-                                    indicatorShape
-                                )
-                                .border(
-                                    1.dp,
-                                    Color.White.copy(alpha = 0.42f),
-                                    indicatorShape
-                                )
-                        )
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            nexCamFilterOptions.forEach { filter ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(nexCamFilterItemHeight)
-                                        .clickable {
-                                            nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            selectedNexCamFilter = filter
-                                            showNexCamFilters = false
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = filter.label,
-                                        fontSize = 12.sp,
-                                        color = if (selectedNexCamFilter == filter) {
-                                            Color.Red
-                                        } else {
-                                            Color.White.copy(alpha = 0.78f)
-                                        }
-                                    )
+                            Text(
+                                text = filter.label,
+                                fontSize = 12.sp,
+                                color = if (selectedNexCamFilter == filter) {
+                                    Color.Red
+                                } else {
+                                    Color.White.copy(alpha = 0.78f)
                                 }
-                            }
+                            )
                         }
                     }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.16f))
-                        .border(
-                            width = 1.dp,
-                            color = Color.White.copy(alpha = 0.26f),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-                        )
-                        .clickable {
-                            nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showNexCamFilters = !showNexCamFilters
-                        }
-                        .padding(horizontal = 8.dp)
-                        .height(26.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "FILTER",
-                        fontSize = 9.sp,
-                        color = if (showNexCamFilters) Color.Red else Color.White
-                    )
                 }
             }
         },
