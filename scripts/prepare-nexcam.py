@@ -678,7 +678,7 @@ try:
         icon_bytes = response.read()
 except Exception as error:
     raise SystemExit(f"Could not download the official NexCam launcher artwork: {error}")
-if not icon_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+if not icon_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
     raise SystemExit("Official NexCam launcher artwork is not a valid PNG")
 icon_png.write_bytes(icon_bytes)
 (res / "mipmap-anydpi-v26/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
