@@ -21,6 +21,10 @@ NexCam is designed to run on a wide range of Android devices, not just one brand
 - Camera features depend on each device's sensor, Camera HAL, encoder, and firmware.
 - UHD/4K, EIS, and OIS are available only when supported by the device. Results may vary between devices.
 
+## Photo filters
+
+The post-capture photo editor includes **OFF**, **NAT**, **VIV**, and **HCNAT** looks. Saving a filtered image creates a separate JPEG copy in the camera gallery; the original capture is kept unchanged. Video files are not modified by photo filters.
+
 ## Download
 
 Visit [NexCam Releases](https://github.com/kajo411/nexcam/releases), choose the latest build, and download the APK.
