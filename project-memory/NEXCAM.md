@@ -163,3 +163,12 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - Installed Beta #168 in a separate Limrun Android emulator. App launched, camera permission flow completed, and the camera screen rendered. The emulator's virtual camera feed was black and tapping capture returned `Image Capture Failure`; this prevented manual navigation to the post-capture filter strip and verification of saving a filtered JPEG. This is an emulator camera-input limitation, not an app-launch crash.
 - Feature status: filter editor is implemented and compiles; filtered JPEG saving is designed as a separate copy, leaving the original intact. The standard API 35 smoke test passed, but filter interaction and output-file pixel verification remain pending on a device/emulator with a working camera input. Live camera preview filters are not included in this first filter pass.
 - Latest docs-only project-memory commit is this update; README and project-memory changes are excluded from Android build triggers.
+
+
+## Portrait mode implementation — 21 December 2026
+- User approved implementation and push of Portrait mode with an f/4.0 look.
+- NexCam build preparation script adds an optional CameraX Bokeh capture sub-mode. It is exposed only when the active camera reports native BOKEH extension support; unsupported cameras do not show a fake Portrait option.
+- UI label: `PORTRAIT · f/4.0`. The f/4.0 value is a creative-look label, not a physical aperture change; CameraX Extensions controls OEM bokeh processing and does not expose a standard f-number control.
+- The original photo capture flow is reused through CameraSessionBinding.SingleCamera. Portrait is a selectable Photo sub-mode, not the default mode.
+- Beta v1 baseline remains build #176, source commit `aee7a984e88011c724ac2cbc74dfd398c1eb4251`. Release cleanup workflow now retains Beta #176 and the current build, rather than older #120/#174 releases.
+- User-facing changelogs remain limited to features actually added or bugs actually fixed; omit build/emulator/testing status.

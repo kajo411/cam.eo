@@ -1406,3 +1406,199 @@ replace_once(
 )
 
 print("Prepared NexCam: Android 15 minimum and live viewfinder filters OFF/NAT/VIV/BWHC.")
+
+# NexCam Portrait mode: native CameraX Bokeh extension on supported cameras.
+# f/4.0 is a creative-look label; Android cannot change the physical lens aperture.
+portrait_key = root / "core/camera/portrait/src/main/java/com/google/jetpackcamera/core/camera/portrait/PortraitCaptureSubModeKey.kt"
+portrait_key.parent.mkdir(parents=True, exist_ok=True)
+portrait_key.write_text("""package com.google.jetpackcamera.core.camera.portrait
+
+import com.google.jetpackcamera.core.camera.submode.CaptureSubModeFeatureKey
+import com.google.jetpackcamera.model.CaptureSubModeId
+
+val PORTRAIT_SUB_MODE_ID = CaptureSubModeId("portrait")
+
+object PortraitCaptureSubModeKey : CaptureSubModeFeatureKey {
+    override val id = PORTRAIT_SUB_MODE_ID
+}
+""")
+
+portrait_provider = root / "core/camera/portrait/src/main/java/com/google/jetpackcamera/core/camera/portrait/PortraitCaptureSubModeProvider.kt"
+portrait_provider.write_text("""package com.google.jetpackcamera.core.camera.portrait
+
+import android.content.Context
+import android.util.Log
+import androidx.camera.core.CameraInfo
+import androidx.camera.extensions.ExtensionMode
+import androidx.camera.extensions.ExtensionsManager
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.concurrent.futures.await
+import com.google.jetpackcamera.core.camera.submode.CameraSessionBinding
+import com.google.jetpackcamera.core.camera.submode.CaptureSubModeProvider
+import com.google.jetpackcamera.model.CaptureMode
+import com.google.jetpackcamera.model.CaptureSubModeDescriptor
+import com.google.jetpackcamera.model.ExternalCaptureMode
+import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.settings.model.CameraSystemConstraints
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+private const val TAG = "NexCamPortrait"
+
+class PortraitCaptureSubModeProvider(
+    private val applicationContext: Context
+) : CaptureSubModeProvider {
+    private val mutex = Mutex()
+    private var cachedExtensionsManager: ExtensionsManager? = null
+
+    override val descriptor = CaptureSubModeDescriptor(
+        id = PORTRAIT_SUB_MODE_ID,
+        parentCaptureMode = CaptureMode.IMAGE_ONLY,
+        labelResId = R.string.capture_mode_portrait,
+        sortOrder = 10
+    )
+
+    override val maxInFlightCaptures = 1
+
+    private suspend fun extensionsManager(
+        cameraProvider: ProcessCameraProvider
+    ): ExtensionsManager = mutex.withLock {
+        cachedExtensionsManager ?: ExtensionsManager
+            .getInstanceAsync(applicationContext, cameraProvider)
+            .await()
+            .also { cachedExtensionsManager = it }
+    }
+
+    override suspend fun isSupported(
+        context: Context,
+        cameraProvider: ProcessCameraProvider,
+        cameraInfo: CameraInfo
+    ): Boolean = try {
+        extensionsManager(cameraProvider)
+            .isExtensionAvailable(cameraInfo.cameraSelector, ExtensionMode.BOKEH)
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (exception: Exception) {
+        Log.i(TAG, "Portrait Bokeh extension unavailable for this camera", exception)
+        false
+    }
+
+    override fun isCompatibleWith(
+        settings: CameraAppSettings,
+        systemConstraints: CameraSystemConstraints,
+        externalCaptureMode: ExternalCaptureMode
+    ): Boolean = super.isCompatibleWith(settings, systemConstraints, externalCaptureMode) &&
+        externalCaptureMode != ExternalCaptureMode.VideoCapture
+
+    override val sessionBinding = CameraSessionBinding.SingleCamera {
+            cameraProvider, baseSelector ->
+        val manager = extensionsManager(cameraProvider)
+        check(manager.isExtensionAvailable(baseSelector, ExtensionMode.BOKEH)) {
+            "Portrait Bokeh extension is not supported by the active camera"
+        }
+        @Suppress("DEPRECATION")
+        manager.getExtensionEnabledCameraSelector(baseSelector, ExtensionMode.BOKEH)
+    }
+}
+""")
+
+(root / "core/camera/portrait/src/main/res/values").mkdir(parents=True, exist_ok=True)
+(root / "core/camera/portrait/src/main/res/values/strings.xml").write_text(
+    '<resources><string name="capture_mode_portrait">PORTRAIT · f/4.0</string></resources>\n'
+)
+(root / "core/camera/portrait/build.gradle.kts").write_text("""plugins {
+    alias(libs.plugins.android.library)
+}
+android {
+    namespace = "com.google.jetpackcamera.core.camera.portrait"
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
+    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlin { jvmToolchain(17) }
+}
+dependencies {
+    implementation(project(":core:camera"))
+    implementation(project(":core:model"))
+    implementation(project(":core:settings"))
+    implementation(libs.camera.core)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.extensions)
+    implementation(libs.futures.ktx)
+    implementation(libs.kotlinx.coroutines.core)
+}
+""")
+(root / "core/camera/portrait/portrait-di/build.gradle.kts").write_text("""plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.android.legacy.kapt)
+    alias(libs.plugins.dagger.hilt.android)
+}
+android {
+    namespace = "com.google.jetpackcamera.core.camera.portrait.di"
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
+    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlin { jvmToolchain(17) }
+}
+dependencies {
+    implementation(project(":core:camera"))
+    implementation(project(":core:camera:portrait"))
+    implementation(project(":core:model"))
+    implementation(project(":data:camera"))
+    implementation(libs.dagger.hilt.android)
+    kapt(libs.dagger.hilt.compiler)
+}
+kapt { correctErrorTypes = true }
+""")
+di = root / "core/camera/portrait/portrait-di/src/main/java/com/google/jetpackcamera/core/camera/portrait/di/PortraitCaptureSubModeModule.kt"
+di.parent.mkdir(parents=True, exist_ok=True)
+di.write_text("""package com.google.jetpackcamera.core.camera.portrait.di
+
+import android.content.Context
+import com.google.jetpackcamera.core.camera.portrait.PortraitCaptureSubModeKey
+import com.google.jetpackcamera.core.camera.portrait.PortraitCaptureSubModeProvider
+import com.google.jetpackcamera.core.camera.submode.CaptureSubModeFeatureKey
+import com.google.jetpackcamera.core.camera.submode.CaptureSubModeProvider
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+import java.util.AbstractMap
+import javax.inject.Provider
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal object PortraitCaptureSubModeModule {
+    @Provides
+    @IntoSet
+    fun providePortraitCaptureSubModeEntry(
+        @ApplicationContext context: Context
+    ): Map.Entry<
+        CaptureSubModeFeatureKey,
+        @JvmSuppressWildcards Provider<CaptureSubModeProvider>
+        > = AbstractMap.SimpleImmutableEntry(
+            PortraitCaptureSubModeKey,
+            Provider { PortraitCaptureSubModeProvider(context) }
+        )
+}
+""")
+
+replace_once(settings, 'include(":core:camera:auto:auto-di")', 'include(":core:camera:auto:auto-di")\ninclude(":core:camera:portrait")\ninclude(":core:camera:portrait:portrait-di")', "register Portrait CameraX Bokeh modules")
+replace_once(gradle, 'implementation(project(":core:camera:auto:auto-di"))', 'implementation(project(":core:camera:auto:auto-di"))\n    implementation(project(":core:camera:portrait:portrait-di"))', "wire Portrait Bokeh sub-mode into app")
+print("Prepared NexCam: Portrait f/4.0 CameraX Bokeh mode (only exposed on supported cameras).")
