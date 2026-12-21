@@ -1604,19 +1604,25 @@ replace_once(
     updateCamera2RequestOptions(""",
     "resolve Portrait HAL modes in CameraSessionContext",
 )
-call_old = """        sessionSettings,
-        camera2OptionsBuilder
-    )"""
-call_new = """        sessionSettings,
-        activeHalExtendedSceneMode,
-        activeHalSceneMode,
-        camera2OptionsBuilder
-    )"""
 camera_session_source = camera_session.read_text()
-call_count = camera_session_source.count(call_old)
+call_pattern = re.compile(r"(?m)^([ \\t]*)sessionSettings,\\n\\1camera2OptionsBuilder\\n([ \\t]*)\\)")
+def add_portrait_hal_args(match):
+    indent, closing_indent = match.groups()
+    return (
+        f"{indent}sessionSettings,\\n"
+        f"{indent}activeHalExtendedSceneMode,\\n"
+        f"{indent}activeHalSceneMode,\\n"
+        f"{indent}camera2OptionsBuilder\\n"
+        f"{closing_indent})"
+    )
+camera_session_source, call_count = call_pattern.subn(
+    add_portrait_hal_args, camera_session_source
+)
 if call_count != 2:
-    raise SystemExit(f"Expected two Camera2 request helper call sites, found {call_count}")
-camera_session.write_text(camera_session_source.replace(call_old, call_new))
+    raise SystemExit(
+        f"Expected two Camera2 request helper call sites with indentation-aware matching, found {call_count}"
+    )
+camera_session.write_text(camera_session_source)
 replace_once(
     camera_session,
     """    sessionSettings: PerpetualSessionSettings.SingleCamera?,
