@@ -110,10 +110,12 @@ jobs:
           TAG="nexcam-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
           cat > /tmp/nexcam-release-notes.md <<'NEXCAM_NOTES'
           ## NexCam Beta #${{ github.run_number }}
+          Date: $(date -u +'%Y-%m-%d %H:%M UTC')
 
           **Changes**
           - Added OFF, NAT, VIV, and BWHC live viewfinder and post-capture photo filters with non-destructive filtered-photo saving.
-          - Added Portrait capture mode using CameraX Bokeh on supported cameras, with an f/4.0 creative-look label.
+          - Added Portrait capture mode using CameraX Bokeh on supported cameras.
+          - Simplified the Portrait label and refined the Filter button size and position.
 
           **Commit**
           - ${{ github.sha }}
