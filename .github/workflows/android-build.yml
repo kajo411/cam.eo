@@ -54,8 +54,11 @@ jobs:
           test -n "$AAPT"
           "$AAPT" dump badging "$APK" | tee /tmp/nexcam-apk-badging.txt
           grep -q "application:.*icon='[^']*nexcam_launcher" /tmp/nexcam-apk-badging.txt
-          "$AAPT" dump resources "$APK" | grep -q "mipmap/nexcam_launcher"
-          echo "Verified: packaged APK uses the NexCam Classic Lens launcher icon."
+          RESOURCE_DUMP="$(mktemp)"
+          "$AAPT" dump resources "$APK" | tee "$RESOURCE_DUMP"
+          grep -q "mipmap/nexcam_launcher" "$RESOURCE_DUMP"
+          grep -q "mipmap-nodpi.*nexcam_launcher.png" "$RESOURCE_DUMP"
+          echo "Verified: adaptive and legacy NexCam launcher icon resources are packaged."
 
       - name: Enable KVM for hardware-accelerated Android emulator
         run: |
