@@ -2150,7 +2150,7 @@ replace_once(
                     letterSpacing = 2.4.sp,""",
     """                modifier = slotModifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
+                    .padding(top = 28.dp)
                     .padding(horizontal = 12.dp, vertical = 5.dp)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     .background(
