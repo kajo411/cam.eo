@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Checkout NexCam build configuration
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Record build source commit in repository memory
         env:
@@ -35,6 +37,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           mkdir -p project-memory
+          PREVIOUS_BUILD_SHA="$(sed -n 's/^- Source commit: //p' project-memory/LAST_BUILD.md 2>/dev/null | head -n 1)"
           cat > project-memory/LAST_BUILD.md <<EOF
           # NexCam last build source
 
@@ -109,17 +112,39 @@ jobs:
           test -n "$APK"
           TAG="nexcam-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
           DATE_LABEL="$(TZ=Asia/Jakarta date +'%d-%m-%Y/%-I:%M%P')"
-          cat > /tmp/nexcam-release-notes.md <<'NEXCAM_NOTES'
-          ## NexCam Beta #${{ github.run_number }}
-          Date: DATE_PLACEHOLDER
+          NOTES_FILE="/tmp/nexcam-release-notes.md"
+          {
+            echo "## NexCam Beta #${{ github.run_number }}"
+            echo "Date: $DATE_LABEL"
+            echo
+            CHANGE_LINES="$(git log --no-merges --format='%s' "$PREVIOUS_BUILD_SHA..${{ github.sha }}" 2>/dev/null || true)"
+            CHANGES=()
+            FIXES=()
+            while IFS= read -r SUBJECT; do
+              [ -n "$SUBJECT" ] || continue
+              # Ignore repository/build bookkeeping; these are not app changes.
+              if [[ "$SUBJECT" =~ ^(Record NexCam build source commit|Simplify changelog|Update changelog|Update build workflow) ]]; then
+                continue
+              fi
+              if [[ "$SUBJECT" =~ ^([Ff]ix|[Bb]ug[Ff]ix)(\(|:|[[:space:]]) ]] || [[ "$SUBJECT" =~ [[:space:]]([Ff]ix|[Ff]ixed|[Ff]ixes)[[:space:]] ]]; then
+                FIXES+=("$SUBJECT")
+              else
+                CHANGES+=("$SUBJECT")
+              fi
+            done <<< "$CHANGE_LINES"
 
-          **Changes**
-          - Added OFF, NAT, VIV, and BWHC live viewfinder and post-capture photo filters with non-destructive filtered-photo saving.
-          - Added Portrait capture mode using CameraX Bokeh on supported cameras.
-          - Moved the Filter button above the zoom control and changed the mode label to Potrait.
-          NEXCAM_NOTES
-          sed -i "s/DATE_PLACEHOLDER/$DATE_LABEL/" /tmp/nexcam-release-notes.md
-          gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes-file /tmp/nexcam-release-notes.md
+            if [ "${#CHANGES[@]}" -gt 0 ]; then
+              echo "**Changes**"
+              for ITEM in "${CHANGES[@]}"; do echo "- $ITEM"; done
+              echo
+            fi
+            if [ "${#FIXES[@]}" -gt 0 ]; then
+              echo "**Fixes**"
+              for ITEM in "${FIXES[@]}"; do echo "- $ITEM"; done
+              echo
+            fi
+          } > "$NOTES_FILE"
+          gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes-file "$NOTES_FILE"
 
       - name: Keep Beta v1 (#176) and latest build
         env:
