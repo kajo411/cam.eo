@@ -1,7 +1,13 @@
 # NexCam
 
 <p align="center">
-  <img src="assets/nexcam-icon.svg" alt="NexCam app icon" width="144" />
+  <img src="assets/nexcam-icon.svg" alt="NexCam Classic Lens app icon" width="144" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/kajo411/nexcam/actions/workflows/android-build.yml">
+    <img src="https://github.com/kajo411/nexcam/actions/workflows/android-build.yml/badge.svg?branch=main" alt="NexCam Android build status" />
+  </a>
 </p>
 
 **NexCam** is an Android camera app based on Google's Jetpack Camera App and CameraX.
