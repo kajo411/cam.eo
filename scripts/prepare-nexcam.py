@@ -687,10 +687,12 @@ icon_png.write_bytes(icon_bytes)
     <foreground android:drawable="@drawable/nexcam_launcher"/>
 </adaptive-icon>
 ''')
-(res / "mipmap-anydpi/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/nexcam_launcher" android:inset="0dp"/>
-''')
+# Provide a real bitmap mipmap for Android versions below API 26.
+# Keep the adaptive icon XML for API 26+ and avoid an XML-only legacy mipmap,
+# which some launchers fail to resolve consistently.
+legacy_icon = res / "mipmap-nodpi/nexcam_launcher.png"
+legacy_icon.parent.mkdir(parents=True, exist_ok=True)
+legacy_icon.write_bytes(icon_bytes)
 
 # Add a short, premium blur-and-focus transition when switching Photo/Video or
 # front/rear cameras. Blur is applied to the embedded TextureView-backed
