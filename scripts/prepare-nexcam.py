@@ -1273,6 +1273,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.weight
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -1343,14 +1349,26 @@ replace_once(
         }
     )""",
     """        zoomControls = { slotModifier ->
-            Column(modifier = slotModifier) {
-                Row(
+            Row(
+                modifier = slotModifier,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
                     modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 6.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically
+                        .weight(1f)
+                        .graphicsLayer {
+                            scaleX = 0.92f
+                            scaleY = 0.92f
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
                 ) {
+                    CaptureScaffoldDefaults.ZoomControls(
+                        uiState = readyStateProvider().zoomControlUiState,
+                        onChangeZoom = { ratio -> setAbsoluteZoom(ratio, LensToZoom.PRIMARY) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Box {
                     Button(
                         modifier = Modifier.height(34.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
@@ -1361,25 +1379,22 @@ replace_once(
                     ) {
                         Text("FILTER", fontSize = 11.sp)
                     }
-                    if (showNexCamFilters) {
+                    DropdownMenu(
+                        expanded = showNexCamFilters,
+                        onDismissRequest = { showNexCamFilters = false }
+                    ) {
                         NexCamLiveFilter.values().forEach { filter ->
-                            FilterChip(
-                                selected = selectedNexCamFilter == filter,
+                            DropdownMenuItem(
+                                text = { Text(filter.label) },
                                 onClick = {
                                     nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     selectedNexCamFilter = filter
-                                },
-                                label = { Text(filter.label) },
-                                modifier = Modifier.padding(start = 6.dp)
+                                    showNexCamFilters = false
+                                }
                             )
                         }
                     }
                 }
-                CaptureScaffoldDefaults.ZoomControls(
-                    uiState = readyStateProvider().zoomControlUiState,
-                    onChangeZoom = { ratio -> setAbsoluteZoom(ratio, LensToZoom.PRIMARY) },
-                    modifier = Modifier
-                )
             }
         },
         overlay = { slotModifier ->
