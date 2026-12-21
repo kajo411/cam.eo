@@ -4,26 +4,26 @@
   <img src="assets/nexcam-icon.svg" alt="NexCam app icon" width="144" />
 </p>
 
-**NexCam** adalah aplikasi kamera Android berbasis Google Jetpack Camera App dan CameraX.
+**NexCam** is an Android camera app based on Google's Jetpack Camera App and CameraX.
 
-NexCam dibuat agar bisa digunakan di berbagai perangkat Android, bukan hanya satu merek atau model.
+NexCam is designed to run on a wide range of Android devices, not just one brand or model.
 
-## Kompatibilitas
+## Compatibility
 
-- Minimum Android: **Android 7.0 (API 24)**.
-- Bisa dipasang di perangkat Android yang memenuhi versi minimum.
-- Fitur kamera mengikuti kemampuan sensor, Camera HAL, encoder, dan firmware masing-masing perangkat.
-- UHD/4K, EIS, dan OIS hanya tersedia jika kombinasi perangkat mendukungnya. Hasilnya bisa berbeda antarperangkat.
+- Minimum requirement: **Android 7.0 (API 24)**.
+- Installs on Android devices that meet the minimum requirement.
+- Camera features depend on each device's sensor, Camera HAL, encoder, and firmware.
+- UHD/4K, EIS, and OIS are available only when supported by the device. Results may vary between devices.
 
-## Unduh
+## Download
 
-Buka [Releases NexCam](https://github.com/kajo411/nexcam/releases), pilih build terbaru, lalu unduh APK.
+Visit [NexCam Releases](https://github.com/kajo411/nexcam/releases), choose the latest build, and download the APK.
 
-Build beta ditujukan untuk pengujian. Aktifkan izin instalasi aplikasi dari sumber yang kamu percaya jika Android memintanya.
+Beta builds are intended for testing. If prompted, allow installation from a trusted source in your Android settings.
 
-## Build dari source
+## Build from source
 
-Butuh Git, Python 3, dan JDK 17 atau lebih baru.
+Requirements: Git, Python 3, and JDK 17 or newer.
 
 ```bash
 git clone https://github.com/kajo411/nexcam.git
@@ -35,8 +35,8 @@ chmod +x gradlew
 ./gradlew --no-daemon :app:assembleStableDebug
 ```
 
-APK tersedia di `upstream/app/build/outputs/apk/stable/debug/`.
+The APK is generated in `upstream/app/build/outputs/apk/stable/debug/`.
 
-## Kredit dan lisensi
+## Credits and license
 
-NexCam dikembangkan secara independen dengan basis Google [Jetpack Camera App](https://github.com/google/jetpack-camera-app), berlisensi Apache License 2.0. NexCam tidak berafiliasi dengan Google, Xiaomi, atau POCO.
+NexCam is an independent project based on Google's [Jetpack Camera App](https://github.com/google/jetpack-camera-app), licensed under Apache License 2.0. NexCam is not affiliated with Google, Xiaomi, or POCO.
