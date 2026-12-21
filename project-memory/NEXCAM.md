@@ -193,3 +193,21 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
   - Center the scaled zoom controls within their available weighted layout area, keeping the Filter control at the right.
   - Change zoom-control selection from immediate `setAbsoluteZoom` to the scaffold's animated `animateZoomTo` API; debug-overlay zoom remains immediate.
 - This is a source-level refinement only. Verify the next build compiles, then user should confirm the visual centering and zoom transition on device before marking either behavior complete.
+
+## Migrasi signing key permanen — 21 December 2026
+- User approved creating a permanent NexCam Android signing key so future Beta APKs can update the installed app without uninstalling each time.
+- Build #200 is the current comparison point. Its GitHub Actions run completed successfully: https://github.com/kajo411/nexcam/actions/runs/50780211415.
+- APK signer certificate fingerprints were extracted from the actual APK artifacts:
+  - Beta #199: `0e9821628126dfe93ab12a3a640998640589ee4d9a0f6516824c438c6103c896`
+  - Beta #200: `d4e062052df665636c8e3afd670db4c57d9f39d4a4e1d9281bba43de4337c198`
+  - These are different certificates. The current CI debug signing identity is not stable between these runs; do not claim Beta #199 -> #200 in-place update compatibility.
+- A permanent upload keystore was generated outside the repository. Alias: `nexcam-upload`; certificate SHA-256: `BE:F5:A3:33:85:B2:09:8A:A4:34:66:12:00:99:FA:76:29:2F:57:BC:E8:AE:04:FE:45:0B:98:59:64:B4:41:44`.
+- The keystore and one-time GitHub Secrets value bundle were provided to the user. **Never commit the keystore, passwords, or base64-encoded keystore into the repository or logs.**
+- GitHub connector permissions do not expose the Actions Secrets write API. User must add these repository Actions secrets manually before workflow integration/build:
+  - `NEXCAM_KEYSTORE_BASE64`
+  - `NEXCAM_KEYSTORE_PASSWORD`
+  - `NEXCAM_KEY_ALIAS`
+  - `NEXCAM_KEY_PASSWORD`
+- Migration remains pending. Do not change the build workflow to require signing secrets until the user confirms all four secrets have been added, otherwise the automatic push build would fail.
+- Once configured, update only signing configuration and monotonically increasing `versionCode`; preserve `applicationId = com.nexcam.camera`. Use the same key for Beta and later Stable.
+- Because the currently installed Beta uses a different signer from the new permanent key, a one-time uninstall/reinstall will be required when switching to the first permanently signed APK. After that migration, future APKs signed by this same key should install as updates and preserve app data.
