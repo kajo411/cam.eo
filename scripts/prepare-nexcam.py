@@ -478,6 +478,29 @@ replace_once(
     "use 16:9 video recording aspect ratio so UHD can be selected",
 )
 
+# UHD must be a strict request. The previous open-ended fallback could silently
+# select FHD when the HAL/stream combination could not satisfy UHD. Keep the
+# fallback behavior for HD/FHD, but never label a lower-resolution stream as UHD.
+replace_once(
+    camera_session,
+    """                setQualitySelector(
+                    QualitySelector.from(
+                        quality,
+                        FallbackStrategy.lowerQualityOrHigherThan(quality)
+                    )
+                )""",
+    """                val qualitySelector = if (quality == androidx.camera.video.Quality.UHD) {
+                    QualitySelector.from(quality)
+                } else {
+                    QualitySelector.from(
+                        quality,
+                        FallbackStrategy.lowerQualityOrHigherThan(quality)
+                    )
+                }
+                setQualitySelector(qualitySelector)""",
+    "disable silent quality fallback when UHD is requested",
+)
+
 # Keep requested EIS active for UHD whenever CameraX reports the combination as supported.
 # OIS is handled by the camera hardware and is independent of this CameraX EIS mode.
 camera_system = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/CameraXCameraSystem.kt"
