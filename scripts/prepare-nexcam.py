@@ -1374,7 +1374,7 @@ replace_once(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 124.dp)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 176.dp)
                         .horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1673,7 +1673,7 @@ replace_once(
 
 (root / "core/camera/portrait/src/main/res/values").mkdir(parents=True, exist_ok=True)
 (root / "core/camera/portrait/src/main/res/values/strings.xml").write_text(
-    '<resources><string name="capture_mode_portrait">PORTRAIT</string></resources>\n'
+    '<resources><string name="capture_mode_portrait">Potrait</string></resources>\n'
 )
 (root / "core/camera/portrait/build.gradle.kts").write_text("""plugins {
     alias(libs.plugins.android.library)
