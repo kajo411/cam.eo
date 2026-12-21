@@ -1011,3 +1011,115 @@ replace_once(
                 },""",
     "add filter selector and save processed photo copy",
 )
+
+
+# Complete the post-capture filter pipeline: preview, controls, and non-destructive save.
+post_capture_layout = root / "feature/postcapture/src/main/java/com/google/jetpackcamera/feature/postcapture/ui/PostCaptureLayout.kt"
+replace_once(
+    post_capture_layout,
+    """    deleteButton: @Composable (Modifier) -> Unit,
+    snackBar: @Composable (Modifier, SnackbarHostState) -> Unit
+) {""",
+    """    deleteButton: @Composable (Modifier) -> Unit,
+    snackBar: @Composable (Modifier, SnackbarHostState) -> Unit,
+    filterControls: @Composable (Modifier) -> Unit = {}
+) {""",
+    "post-capture filter-controls slot",
+)
+replace_once(
+    post_capture_layout,
+    """                    PillSnackbarHost(snackbarHostState = snackbarHostState)
+
+                    // Using a Row""",
+    """                    PillSnackbarHost(snackbarHostState = snackbarHostState)
+                    filterControls(Modifier.fillMaxWidth())
+
+                    // Using a Row""",
+    "render post-capture filter controls above action row",
+)
+
+post_capture_components = root / "feature/postcapture/src/main/java/com/google/jetpackcamera/feature/postcapture/ui/PostCaptureScreenComponents.kt"
+replace_once(
+    post_capture_components,
+    """fun MediaViewer(
+    uiState: MediaViewerUiState,
+    onLoadVideo: () -> Unit,
+    modifier: Modifier = Modifier
+) {""",
+    """fun MediaViewer(
+    uiState: MediaViewerUiState,
+    onLoadVideo: () -> Unit,
+    photoFilter: com.google.jetpackcamera.feature.postcapture.NexCamPhotoFilter =
+        com.google.jetpackcamera.feature.postcapture.NexCamPhotoFilter.OFF,
+    modifier: Modifier = Modifier
+) {""",
+    "MediaViewer photo filter parameter",
+)
+replace_once(
+    post_capture_components,
+    """            ImageFromBitmap(modifier, uiState.imageBitmap)""",
+    """            ImageFromBitmap(modifier, photoFilter.apply(uiState.imageBitmap))""",
+    "render filtered bitmap in post-capture viewer",
+)
+
+post_capture_vm = root / "feature/postcapture/src/main/java/com/google/jetpackcamera/feature/postcapture/PostCaptureViewModel.kt"
+replace_once(
+    post_capture_vm,
+    """import android.content.Context
+import android.net.Uri""",
+    """import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri""",
+    "filtered photo save Bitmap import",
+)
+replace_once(
+    post_capture_vm,
+    """import java.util.concurrent.atomic.AtomicBoolean""",
+    """import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean""",
+    "filtered photo cache file imports",
+)
+replace_once(
+    post_capture_vm,
+    """    fun saveCurrentMedia() {
+        viewModelScope.launch {
+            currentMediaDescriptor?.let {
+                saveMedia(it)
+            }
+        }
+    }""",
+    """    fun saveCurrentMedia(filteredBitmap: Bitmap? = null) {
+        viewModelScope.launch {
+            currentMediaDescriptor?.let { descriptor ->
+                if (filteredBitmap != null && descriptor is MediaDescriptor.Content.Image) {
+                    val temporaryFile = File(
+                        context.cacheDir,
+                        "nexcam-filter-" + System.nanoTime() + ".jpg"
+                    )
+                    try {
+                        temporaryFile.outputStream().use { output ->
+                            if (!filteredBitmap.compress(Bitmap.CompressFormat.JPEG, 96, output)) {
+                                throw IOException("Could not encode filtered NexCam photo")
+                            }
+                        }
+                        saveMedia(
+                            descriptor.copy(
+                                uri = Uri.fromFile(temporaryFile),
+                                thumbnail = filteredBitmap,
+                                isCached = true
+                            )
+                        )
+                    } catch (exception: Exception) {
+                        Log.e(TAG, "Could not save filtered NexCam photo", exception)
+                    } finally {
+                        temporaryFile.delete()
+                    }
+                } else {
+                    saveMedia(descriptor)
+                }
+            }
+        }
+    }""",
+    "save filtered photo as separate non-destructive MediaStore copy",
+)
