@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import 'package:camera/camera.dart';
@@ -12,6 +11,7 @@ import '../../../core/permissions/permission_service.dart';
 import '../domain/camera_look.dart';
 import '../domain/camera_mode.dart';
 import 'camera2_bridge.dart';
+import 'capture_image_processor.dart';
 
 class CameraEngine extends ChangeNotifier {
   CameraEngine({PermissionService? permissions, Camera2Bridge? camera2})
@@ -20,11 +20,13 @@ class CameraEngine extends ChangeNotifier {
 
   final PermissionService _permissions;
   final Camera2Bridge _camera2;
+  final CaptureImageProcessor _imageProcessor = CaptureImageProcessor();
   CameraController? controller;
   List<CameraDescription> cameras = <CameraDescription>[];
   Camera2Capabilities? capabilities;
   CameraMode mode = CameraMode.photo;
   CameraLook look = CameraLook.authentic;
+  ResolutionPreset resolutionPreset = ResolutionPreset.max;
   FlashMode flash = FlashMode.off;
   bool initializing = false;
   bool permissionDenied = false;
@@ -52,8 +54,6 @@ class CameraEngine extends ChangeNotifier {
   bool _disposed = false;
 
   bool get ready => controller?.value.isInitialized == true;
-  bool get isFrontCamera =>
-      cameras.isNotEmpty && cameras[_cameraIndex].lensDirection == CameraLensDirection.front;
 
   Future<void> initialize() async {
     if (_disposed || initializing) return;
@@ -90,7 +90,7 @@ class CameraEngine extends ChangeNotifier {
     final description = cameras[_cameraIndex];
     final next = CameraController(
       description,
-      ResolutionPreset.max,
+      resolutionPreset,
       enableAudio: true,
       imageFormatGroup: ImageFormatGroup.jpeg,
     );
@@ -144,6 +144,28 @@ class CameraEngine extends ChangeNotifier {
     } finally {
       busy = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> setResolution(String value) async {
+    final next = switch (value) {
+      '4K' || 'Maximum' => ResolutionPreset.max,
+      '1080p' || 'High' => ResolutionPreset.veryHigh,
+      _ => ResolutionPreset.high,
+    };
+    if (next == resolutionPreset) return;
+    resolutionPreset = next;
+    if (cameras.isNotEmpty && !recording) {
+      initializing = true;
+      notifyListeners();
+      try {
+        await _openCamera();
+      } catch (exception) {
+        error = exception.toString();
+      } finally {
+        initializing = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -305,8 +327,14 @@ class CameraEngine extends ChangeNotifier {
 
   Future<File> _persistImage(File source) async {
     final directory = await _mediaDirectory();
+    final processed = await _imageProcessor.process(
+      source,
+      look: look,
+      watermark: watermarkEnabled,
+      focalLengthMm: focalLength,
+    );
     final destination = File('${directory.path}/photo_${DateTime.now().millisecondsSinceEpoch}.jpg');
-    await source.copy(destination.path);
+    await processed.copy(destination.path);
     try {
       await Gal.putImage(destination.path);
     } catch (exception) {
@@ -337,8 +365,4 @@ class CameraEngine extends ChangeNotifier {
     controller = null;
     super.dispose();
   }
-
-  double get normalizedZoom => maxZoom <= minZoom
-      ? 0
-      : ((zoom - minZoom) / (maxZoom - minZoom)).clamp(0.0, 1.0);
 }

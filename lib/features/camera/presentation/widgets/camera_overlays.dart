@@ -36,9 +36,7 @@ class FocusReticle extends StatelessWidget {
           border: Border.all(color: AppConstants.accent, width: 1.2),
           borderRadius: BorderRadius.circular(3),
         ),
-        child: const Center(
-          child: Icon(Icons.add, color: AppConstants.accent, size: 13),
-        ),
+        child: const Center(child: Icon(Icons.add, color: AppConstants.accent, size: 13)),
       );
 }
 
@@ -50,11 +48,7 @@ class LevelIndicator extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Transform.rotate(
           angle: angle,
-          child: Container(
-            width: 120,
-            height: 2,
-            color: Colors.white.withValues(alpha: 0.8),
-          ),
+          child: Container(width: 120, height: 2, color: Colors.white70),
         ),
       );
 }
@@ -87,6 +81,58 @@ class HistogramOverlay extends StatelessWidget {
       );
 }
 
+class ExposureRail extends StatelessWidget {
+  const ExposureRail({
+    required this.value,
+    required this.minimum,
+    required this.maximum,
+    required this.onChanged,
+    super.key,
+  });
+
+  final double value;
+  final double minimum;
+  final double maximum;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (maximum <= minimum) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.48),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.wb_sunny_outlined, size: 15, color: Colors.white70),
+          SizedBox(
+            height: 150,
+            child: RotatedBox(
+              quarterTurns: 3,
+              child: SizedBox(
+                width: 140,
+                child: Slider(
+                  min: minimum,
+                  max: maximum,
+                  value: value.clamp(minimum, maximum),
+                  onChanged: onChanged,
+                ),
+              ),
+            ),
+          ),
+          Text(
+            '${value >= 0 ? '+' : ''}${value.toStringAsFixed(1)}',
+            style: const TextStyle(fontSize: 9, color: Colors.white70),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class DocumentFrameOverlay extends StatelessWidget {
   const DocumentFrameOverlay({super.key});
 
@@ -106,11 +152,7 @@ class DocumentFrameOverlay extends StatelessWidget {
                 padding: EdgeInsets.all(12),
                 child: Text(
                   'ALIGN DOCUMENT WITHIN FRAME',
-                  style: TextStyle(
-                    fontSize: 9,
-                    letterSpacing: 1.5,
-                    color: Colors.white70,
-                  ),
+                  style: TextStyle(fontSize: 9, letterSpacing: 1.5, color: Colors.white70),
                 ),
               ),
             ),

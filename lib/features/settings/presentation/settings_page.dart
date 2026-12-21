@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../camera/presentation/camera_providers.dart';
 import '../data/settings_controller.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -11,11 +12,12 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsControllerProvider);
     final controller = ref.read(settingsControllerProvider.notifier);
+    final camera = ref.read(cameraEngineProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          const _SectionTitle('PHOTO'),
+          const _SectionTitle('PHOTO & VIDEO'),
           ListTile(
             title: const Text('Aspect ratio'),
             subtitle: Text(settings.aspectRatio),
@@ -31,16 +33,19 @@ class SettingsPage extends ConsumerWidget {
             ),
           ),
           ListTile(
-            title: const Text('Resolution'),
-            subtitle: const Text('Camera backend maximum resolution is selected by default'),
+            title: const Text('Capture resolution'),
+            subtitle: const Text('Maximum uses the highest size exposed by the camera'),
             trailing: DropdownButton<String>(
               value: settings.resolution,
               underline: const SizedBox.shrink(),
-              items: const <String>['Maximum', 'High', 'Medium']
+              items: const <String>['Maximum', '4K', '1080p', '720p']
                   .map((value) => DropdownMenuItem(value: value, child: Text(value)))
                   .toList(),
-              onChanged: (value) {
-                if (value != null) controller.update(resolution: value);
+              onChanged: (value) async {
+                if (value != null) {
+                  await controller.update(resolution: value);
+                  await camera.setResolution(value);
+                }
               },
             ),
           ),
@@ -64,24 +69,33 @@ class SettingsPage extends ConsumerWidget {
           SwitchListTile(
             title: const Text('cam.eo watermark'),
             value: settings.watermark,
-            onChanged: (value) => controller.update(watermark: value),
+            onChanged: (value) {
+              camera.watermarkEnabled = value;
+              controller.update(watermark: value);
+            },
           ),
           const Divider(height: 1),
           const _SectionTitle('VIEWFINDER'),
           SwitchListTile(
             title: const Text('Rule-of-thirds grid'),
             value: settings.grid,
-            onChanged: (value) => controller.update(grid: value),
+            onChanged: (value) {
+              camera.gridEnabled = value;
+              controller.update(grid: value);
+            },
           ),
           SwitchListTile(
             title: const Text('Level indicator'),
             value: settings.level,
-            onChanged: (value) => controller.update(level: value),
+            onChanged: (value) {
+              camera.levelEnabled = value;
+              controller.update(level: value);
+            },
           ),
           const Padding(
             padding: EdgeInsets.all(20),
             child: Text(
-              'Some settings depend on Android camera hardware and vendor support. Unsupported features are left inactive rather than simulated as real camera controls.',
+              'Some settings depend on Android camera hardware and vendor support. Unsupported features remain inactive rather than being presented as working camera controls.',
               style: TextStyle(color: AppConstants.muted, fontSize: 11),
             ),
           ),

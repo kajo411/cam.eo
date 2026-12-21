@@ -37,11 +37,24 @@ class _CameraPageState extends ConsumerState<CameraPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Future<void>.microtask(() => ref.read(cameraEngineProvider).initialize());
-    _accelerometerSubscription = accelerometerEventStream().listen((event) {
-      if (!mounted) return;
-      setState(() => _levelAngle = math.atan2(event.x, event.y));
+    Future<void>.microtask(() async {
+      final settingsController = ref.read(settingsControllerProvider.notifier);
+      await settingsController.load();
+      final settings = ref.read(settingsControllerProvider);
+      final engine = ref.read(cameraEngineProvider);
+      engine.gridEnabled = settings.grid;
+      engine.levelEnabled = settings.level;
+      engine.watermarkEnabled = settings.watermark;
+      await engine.initialize();
+      await engine.setResolution(settings.resolution);
     });
+    _accelerometerSubscription = accelerometerEventStream().listen(
+      (event) {
+        if (!mounted) return;
+        setState(() => _levelAngle = math.atan2(event.x, event.y));
+      },
+      onError: (_) {},
+    );
   }
 
   @override
@@ -106,8 +119,16 @@ class _CameraPageState extends ConsumerState<CameraPage>
               onFlash: () => engine.setFlash(
                 engine.flash == FlashMode.off ? FlashMode.auto : FlashMode.off,
               ),
-              onGrid: () => setState(() => engine.gridEnabled = !engine.gridEnabled),
-              onLevel: () => setState(() => engine.levelEnabled = !engine.levelEnabled),
+              onGrid: () {
+                final value = !engine.gridEnabled;
+                setState(() => engine.gridEnabled = value);
+                ref.read(settingsControllerProvider.notifier).update(grid: value);
+              },
+              onLevel: () {
+                final value = !engine.levelEnabled;
+                setState(() => engine.levelEnabled = value);
+                ref.read(settingsControllerProvider.notifier).update(level: value);
+              },
               onHistogram: () => setState(() => engine.histogramEnabled = !engine.histogramEnabled),
               onTimer: () => _chooseTimer(engine),
               onSettings: _openSettings,
@@ -128,6 +149,20 @@ class _CameraPageState extends ConsumerState<CameraPage>
                     const Positioned(right: 14, top: 18, child: HistogramOverlay()),
                   if (engine.mode == CameraMode.document && ready)
                     const IgnorePointer(child: DocumentFrameOverlay()),
+                  if (ready && engine.mode != CameraMode.pro)
+                    Positioned(
+                      left: 6,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: ExposureRail(
+                          value: engine.exposure,
+                          minimum: engine.minExposure,
+                          maximum: engine.maxExposure,
+                          onChanged: engine.setExposure,
+                        ),
+                      ),
+                    ),
                   if (_reticle != null && ready)
                     Positioned(
                       left: _reticle!.dx - 26,

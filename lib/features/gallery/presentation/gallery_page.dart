@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:cross_file/cross_file.dart';
 import 'package:exif/exif.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../data/gallery_repository.dart';
@@ -111,11 +113,24 @@ class _MediaDetailPage extends StatefulWidget {
 class _MediaDetailPageState extends State<_MediaDetailPage> {
   Map<String, IfdTag> _metadata = <String, IfdTag>{};
   bool _metadataLoaded = false;
+  VideoPlayerController? _videoController;
 
   @override
   void initState() {
     super.initState();
     _readMetadata();
+    if (widget.file.path.toLowerCase().endsWith('.mp4')) {
+      _videoController = VideoPlayerController.file(widget.file)
+        ..initialize().then((_) {
+          if (mounted) setState(() {});
+        });
+    }
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
   }
 
   Future<void> _readMetadata() async {
@@ -166,7 +181,7 @@ class _MediaDetailPageState extends State<_MediaDetailPage> {
           Expanded(
             child: Center(
               child: isVideo
-                  ? const Icon(Icons.movie_outlined, size: 80, color: Colors.white54)
+                  ? _buildVideoPlayer()
                   : InteractiveViewer(
                       minScale: 1,
                       maxScale: 5,
@@ -193,6 +208,34 @@ class _MediaDetailPageState extends State<_MediaDetailPage> {
                 ],
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVideoPlayer() {
+    final player = _videoController;
+    if (player == null || !player.value.isInitialized) {
+      return const CircularProgressIndicator(color: AppConstants.accent);
+    }
+    return AspectRatio(
+      aspectRatio: player.value.aspectRatio,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          VideoPlayer(player),
+          IconButton.filledTonal(
+            onPressed: () {
+              setState(() {
+                if (player.value.isPlaying) {
+                  player.pause();
+                } else {
+                  player.play();
+                }
+              });
+            },
+            icon: Icon(player.value.isPlaying ? Icons.pause : Icons.play_arrow),
           ),
         ],
       ),

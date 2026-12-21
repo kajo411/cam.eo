@@ -50,8 +50,9 @@ class SettingsController extends StateNotifier<CameraSettings> {
   }
 
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    state = CameraSettings(
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      state = CameraSettings(
       aspectRatio: prefs.getString('aspectRatio') ?? '4:3',
       resolution: prefs.getString('resolution') ?? 'Maximum',
       geotag: prefs.getBool('geotag') ?? false,
@@ -59,8 +60,11 @@ class SettingsController extends StateNotifier<CameraSettings> {
       shutterSound: prefs.getBool('shutterSound') ?? true,
       watermark: prefs.getBool('watermark') ?? true,
       grid: prefs.getBool('grid') ?? false,
-      level: prefs.getBool('level') ?? false,
-    );
+        level: prefs.getBool('level') ?? false,
+      );
+    } catch (_) {
+      state = const CameraSettings();
+    }
   }
 
   Future<void> update({
