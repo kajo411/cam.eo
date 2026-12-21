@@ -682,16 +682,18 @@ replace_once(
     transitionKey: String = "initial"
 ) {
     val transitionBlur = remember { Animatable(0f) }
-    var hasSeenTransitionKey by remember { mutableStateOf(false) }
-    LaunchedEffect(transitionKey) {
-        if (hasSeenTransitionKey) {
-            transitionBlur.snapTo(16f)
+    LaunchedEffect(transitionKey, surfaceRequest) {
+        if (surfaceRequest != null) {
+            // Wait for the replacement camera surface before animating; never blur an
+            // empty viewfinder while CameraX is rebinding the lens or capture mode.
+            delay(100)
+            transitionBlur.snapTo(12f)
             transitionBlur.animateTo(
                 targetValue = 0f,
-                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
             )
         } else {
-            hasSeenTransitionKey = true
+            transitionBlur.snapTo(0f)
         }
     }
 
@@ -721,4 +723,61 @@ replace_once(
     "use composited viewfinder rendering for blur transitions",
 )
 
+
+# Keep the black container and camera preview separate during transitions. Blur only
+# the active viewfinder after CameraX has supplied its replacement surface.
+replace_once(
+    preview_components,
+    """        modifier = modifier
+            .fillMaxSize()
+            .blur(transitionBlur.value.dp)
+            .background(Color.Black),""",
+    """        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black),""",
+    "remove blur from outer black container",
+)
+replace_once(
+    preview_components,
+    """                    CameraXViewfinder(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onSizeChanged { viewfinderSize = it }""",
+    """                    CameraXViewfinder(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .blur(transitionBlur.value.dp)
+                            .onSizeChanged { viewfinderSize = it }""",
+    "apply blur only to active camera viewfinder",
+)
+
+# UHD is requested in SDR because some camera devices expose 4K only for SDR.
+replace_once(
+    camera_system,
+    """    override suspend fun setVideoQuality(videoQuality: VideoQuality) {
+        currentSettings.update { old ->
+            old?.withUserChange { copy(videoQuality = videoQuality) }
+                ?.tryApplyVideoQualityConstraints()
+                ?.tryApplyCaptureSubModeConstraints()
+        }
+    }""",
+    """    override suspend fun setVideoQuality(videoQuality: VideoQuality) {
+        currentSettings.update { old ->
+            old?.withUserChange {
+                copy(
+                    videoQuality = videoQuality,
+                    dynamicRange = if (videoQuality == VideoQuality.UHD) {
+                        DynamicRange.SDR
+                    } else {
+                        dynamicRange
+                    }
+                )
+            }
+                ?.tryApplyDynamicRangeConstraints()
+                ?.tryApplyVideoQualityConstraints()
+                ?.tryApplyCaptureSubModeConstraints()
+        }
+    }""",
+    "request UHD using SDR dynamic range",
+)
 print("Prepared NexCam: app identity applied and camera thumbnail opens Android's default Gallery viewer.")
