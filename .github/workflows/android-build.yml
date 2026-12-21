@@ -45,6 +45,17 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace :app:assembleStableDebug
 
+      - name: Verify NexCam launcher icon is packaged
+        working-directory: upstream
+        run: |
+          APK="$(find app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | tee /tmp/nexcam-apk-badging.txt
+          grep -q "application:.*icon='[^']*nexcam_launcher" /tmp/nexcam-apk-badging.txt
+          "$AAPT" dump resources "$APK" | grep -q "mipmap/nexcam_launcher"
+          echo "Verified: packaged APK uses the NexCam Classic Lens launcher icon."
 
       - name: Enable KVM for hardware-accelerated Android emulator
         run: |
@@ -97,7 +108,7 @@ jobs:
           ## NexCam Beta #${{ github.run_number }}
 
           **Changes**
-          - Updated the Classic Lens launcher icon.
+          - Fixed Classic Lens launcher icon clipping and verified the icon is packaged in the APK.
 
           **Commit**
           - ${{ github.sha }}
