@@ -2216,13 +2216,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape""",
 )
 replace_once(
     settings_components,
-    """import androidx.compose.foundation.layout.Column""",
-    """import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues""",
-    "settings card content padding import"
-)
-replace_once(
-    settings_components,
     """import androidx.compose.material3.ListItem""",
     """import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults""",
@@ -2323,7 +2316,6 @@ replace_once(
             .background(Color(0xFF171717))
             .then(modifier),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         headlineContent = {""",
     "cam.eo rounded settings control cards"
 )
