@@ -672,15 +672,17 @@ vector = '''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Keep all foreground artwork inside the adaptive-icon safe zone. -->
-    <path android:fillColor="#F8F9FA" android:pathData="M30,36 L38,36 L42,31 L66,31 L70,36 L78,36 C82,36 84,39 84,43 L84,69 C84,73 81,76 77,76 L31,76 C27,76 24,73 24,69 L24,43 C24,39 27,36 30,36 Z"/>
-    <path android:fillColor="#202124" android:pathData="M54,38 A18,18 0,1 0,54 74 A18,18 0,1 0,54 38 Z"/>
-    <path android:fillColor="#EA4335" android:pathData="M54,38 A18,18 0,0 1,72 56 L65,56 A11,11 0,0 0,54 45 Z"/>
-    <path android:fillColor="#FBBC05" android:pathData="M72,56 A18,18 0,0 1,54 74 L54,67 A11,11 0,0 0,65 56 Z"/>
-    <path android:fillColor="#34A853" android:pathData="M54,74 A18,18 0,0 1,36 56 L43,56 A11,11 0,0 0,54 67 Z"/>
-    <path android:fillColor="#4285F4" android:pathData="M36,56 A18,18 0,0 1,54 38 L54,45 A11,11 0,0 0,43 56 Z"/>
-    <path android:fillColor="#202124" android:pathData="M54,47 A9,9 0,1 0,54 65 A9,9 0,1 0,54 47 Z"/>
-    <path android:fillColor="#EA4335" android:pathData="M74,40 A3,3 0,1 0,74 46 A3,3 0,1 0,74 40 Z"/>
+    <!-- White camera body with dark blue-violet glass lens and red status dot. -->
+    <path android:fillColor="#F7F8FC" android:pathData="M30,31 L38,31 L42,26 L66,26 L70,31 L78,31 C83,31 85,34 85,39 L85,74 C85,79 82,82 77,82 L31,82 C26,82 23,79 23,74 L23,39 C23,34 25,31 30,31 Z"/>
+    <path android:fillColor="#C9CED9" android:pathData="M54,27 A29,29 0,1 0,54 85 A29,29 0,1 0,54 27 Z"/>
+    <path android:fillColor="#171A22" android:pathData="M54,30 A26,26 0,1 0,54 82 A26,26 0,1 0,54 30 Z"/>
+    <path android:fillColor="#080B12" android:pathData="M54,36 A20,20 0,1 0,54 76 A20,20 0,1 0,54 36 Z"/>
+    <path android:fillColor="#35345F" android:pathData="M54,40 A16,16 0,1 0,54 72 A16,16 0,1 0,54 40 Z"/>
+    <path android:fillColor="#A66BE8" android:pathData="M54,40 A16,16 0,0 0,40 49 L54,56 Z"/>
+    <path android:fillColor="#286EBD" android:pathData="M54,40 A16,16 0,0 1,68 63 L54,56 Z"/>
+    <path android:fillColor="#39B8F5" android:pathData="M68,63 A16,16 0,0 1,54 72 L54,56 Z"/>
+    <path android:fillColor="#111521" android:pathData="M54,49 A7,7 0,1 0,54 63 A7,7 0,1 0,54 49 Z"/>
+    <path android:fillColor="#F20D18" android:pathData="M76,34 A4,4 0,1 0,76 42 A4,4 0,1 0,76 34 Z"/>
 </vector>
 '''
 (res / "drawable/nexcam_launcher_foreground.xml").write_text(vector)
