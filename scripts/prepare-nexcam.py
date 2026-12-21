@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import sys
+import urllib.request
 
 def replace_once(path: Path, old: str, new: str, description: str) -> None:
     source = path.read_text()
@@ -668,34 +669,27 @@ res = root / "app/src/main/res"
 (res / "values/nexcam_icon_colors.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
 <resources><color name="nexcam_icon_background">#202124</color></resources>
 ''')
-vector = '''<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- White camera body with dark blue-violet glass lens and red status dot. -->
-    <path android:fillColor="#F7F8FC" android:pathData="M30,31 L38,31 L42,26 L66,26 L70,31 L78,31 C83,31 85,34 85,39 L85,74 C85,79 82,82 77,82 L31,82 C26,82 23,79 23,74 L23,39 C23,34 25,31 30,31 Z"/>
-    <path android:fillColor="#C9CED9" android:pathData="M54,27 A29,29 0,1 0,54 85 A29,29 0,1 0,54 27 Z"/>
-    <path android:fillColor="#171A22" android:pathData="M54,30 A26,26 0,1 0,54 82 A26,26 0,1 0,54 30 Z"/>
-    <path android:fillColor="#080B12" android:pathData="M54,36 A20,20 0,1 0,54 76 A20,20 0,1 0,54 36 Z"/>
-    <path android:fillColor="#35345F" android:pathData="M54,40 A16,16 0,1 0,54 72 A16,16 0,1 0,54 40 Z"/>
-    <path android:fillColor="#A66BE8" android:pathData="M54,40 A16,16 0,0 0,40 49 L54,56 Z"/>
-    <path android:fillColor="#286EBD" android:pathData="M54,40 A16,16 0,0 1,68 63 L54,56 Z"/>
-    <path android:fillColor="#39B8F5" android:pathData="M68,63 A16,16 0,0 1,54 72 L54,56 Z"/>
-    <path android:fillColor="#111521" android:pathData="M54,49 A7,7 0,1 0,54 63 A7,7 0,1 0,54 49 Z"/>
-    <path android:fillColor="#F20D18" android:pathData="M76,34 A4,4 0,1 0,76 42 A4,4 0,1 0,76 34 Z"/>
-</vector>
-'''
-(res / "drawable/nexcam_launcher_foreground.xml").write_text(vector)
-(res / "drawable/nexcam_launcher_legacy.xml").write_text(vector)
+# Use the exact generated NexCam artwork committed in this repository.
+icon_url = "https://raw.githubusercontent.com/kajo411/nexcam/main/assets/nexcam-white-lens.png"
+icon_png = res / "drawable-nodpi/nexcam_launcher.png"
+icon_png.parent.mkdir(parents=True, exist_ok=True)
+try:
+    with urllib.request.urlopen(icon_url, timeout=30) as response:
+        icon_bytes = response.read()
+except Exception as error:
+    raise SystemExit(f"Could not download the official NexCam launcher artwork: {error}")
+if not icon_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    raise SystemExit("Official NexCam launcher artwork is not a valid PNG")
+icon_png.write_bytes(icon_bytes)
 (res / "mipmap-anydpi-v26/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/nexcam_icon_background"/>
-    <foreground android:drawable="@drawable/nexcam_launcher_foreground"/>
+    <foreground android:drawable="@drawable/nexcam_launcher"/>
 </adaptive-icon>
 ''')
 (res / "mipmap-anydpi/nexcam_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/nexcam_launcher_legacy" android:inset="0dp"/>
+    android:drawable="@drawable/nexcam_launcher" android:inset="0dp"/>
 ''')
 
 # Add a short, premium blur-and-focus transition when switching Photo/Video or
