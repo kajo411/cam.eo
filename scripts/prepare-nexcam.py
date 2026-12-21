@@ -2182,13 +2182,14 @@ replace_once(
 print("Prepared cam.eo: unified glass-style camera top toolbar.")
 
 
-// Give the settings area the same restrained dark, camera-instrument language as the
-// live preview. Keep all upstream setting state, controls, dialogs, and accessibility intact.
+# Give the settings area the same restrained dark, camera-instrument language as the
+# live preview. Keep all upstream setting state, controls, dialogs, and accessibility intact.
 settings_screen = root / "feature/settings/src/main/java/com/google/jetpackcamera/settings/SettingsScreen.kt"
 replace_once(
     settings_screen,
-    """import androidx.compose.ui.graphics.Color""",
-    """import androidx.compose.ui.graphics.Color""",
+    """import androidx.compose.ui.input.nestedscroll.nestedScroll""",
+    """import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color""",
     "SettingsScreen dark palette import"
 )
 replace_once(
