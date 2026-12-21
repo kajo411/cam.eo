@@ -14,6 +14,7 @@ import '../domain/camera_look.dart';
 import '../domain/camera_mode.dart';
 import 'camera2_bridge.dart';
 import 'night_fusion_processor.dart';
+import 'document_processor.dart';
 import 'portrait_processor.dart';
 import 'capture_image_processor.dart';
 
@@ -27,6 +28,7 @@ class CameraEngine extends ChangeNotifier {
   final CaptureImageProcessor _imageProcessor = CaptureImageProcessor();
   final NightFusionProcessor _nightFusion = NightFusionProcessor();
   final PortraitProcessor _portraitProcessor = PortraitProcessor();
+  final DocumentProcessor _documentProcessor = DocumentProcessor();
   CameraController? controller;
   List<CameraDescription> cameras = <CameraDescription>[];
   Camera2Capabilities? capabilities;
@@ -55,6 +57,7 @@ class CameraEngine extends ChangeNotifier {
   double minExposure = 0;
   double maxExposure = 0;
   double proFocusDistance = 0;
+  double portraitAperture = 2.8;
   int proIso = 100;
   int proKelvin = 5200;
   int proExposureTimeNs = 10_000_000;
@@ -412,6 +415,11 @@ class CameraEngine extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setPortraitAperture(double value) {
+    portraitAperture = value.clamp(1.4, 16.0).toDouble();
+    notifyListeners();
+  }
+
   Future<void> setTimer(int seconds) async {
     timerSeconds = seconds;
     notifyListeners();
@@ -465,10 +473,11 @@ class CameraEngine extends ChangeNotifier {
           source = File(shot.path);
           metadataSource = source;
           if (mode == CameraMode.portrait) {
-            source = await _portraitProcessor.process(source);
+            source = await _portraitProcessor.process(source, aperture: portraitAperture);
           }
           if (mode == CameraMode.document) {
-            error = 'Document capture saved. The guide frame is active; automatic corner detection and perspective correction are not included.';
+            source = await _documentProcessor.process(source);
+            error = 'Document image enhanced. Automatic perspective correction is not available in this build.';
           }
         }
         final saved = await _persistImage(source, metadataSource: metadataSource);

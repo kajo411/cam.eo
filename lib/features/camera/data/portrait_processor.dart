@@ -5,7 +5,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:image/image.dart' as img;
 
 class PortraitProcessor {
-  Future<File> process(File source) async {
+  Future<File> process(File source, {required double aperture}) async {
     final detector = FaceDetector(
       options: FaceDetectorOptions(
         performanceMode: FaceDetectorMode.accurate,
@@ -32,7 +32,8 @@ class PortraitProcessor {
       }
       final coordinateScaleX = original.width / sourceWidth;
       final coordinateScaleY = original.height / sourceHeight;
-      final blurred = img.gaussianBlur(original, radius: 16);
+      final blurRadius = ((16 - aperture) / 14.6 * 22 + 2).round().clamp(2, 24);
+      final blurred = img.gaussianBlur(original, radius: blurRadius);
       final face = faces.reduce((a, b) =>
           a.boundingBox.width * a.boundingBox.height >= b.boundingBox.width * b.boundingBox.height ? a : b);
       final bounds = face.boundingBox;

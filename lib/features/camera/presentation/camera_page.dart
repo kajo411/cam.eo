@@ -18,6 +18,7 @@ import 'camera_providers.dart';
 import 'widgets/camera_mode_carousel.dart';
 import 'widgets/camera_overlays.dart';
 import 'widgets/pro_controls_panel.dart';
+import 'widgets/portrait_aperture_control.dart';
 import 'widgets/camera_top_bar.dart';
 import 'widgets/shutter_button.dart';
 import 'widgets/zoom_selector.dart';
@@ -228,6 +229,8 @@ class _CameraPageState extends ConsumerState<CameraPage>
                 ],
               ),
             ),
+            if (ready && engine.mode == CameraMode.portrait)
+              PortraitApertureControl(engine: engine),
             if (ready && engine.mode == CameraMode.pro)
               ProControlsPanel(engine: engine),
             if (ready && engine.mode != CameraMode.pro) ...[

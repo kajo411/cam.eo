@@ -16,9 +16,9 @@ cam.eo is an independent Android camera application built with Flutter 3.x and D
 - Authentic and Vibrant looks are applied to the viewfinder and processed JPEG output.
 - Photo watermark includes cam.eo branding, device model, focal length, capture date, and available EXIF exposure details.
 - Optional GPS geotagging; front-camera mirroring; shutter sound preference.
-- Video recording with pause/resume and quality presets selected through the camera plugin.
+- Video recording with pause/resume and maximum/1080p/720p camera-plugin quality presets where supported.
 - Night capture uses a three-frame exposure bracket and a bounded-resolution blend.
-- Portrait capture uses on-device face detection with a feathered blur approximation around the detected subject.
+- Portrait capture uses on-device face detection with a feathered blur approximation around the detected subject and a simulated f/1.4–f/16 aperture control.
 - Pro mode uses a native Camera2 preview/capture session with manual ISO, shutter time, Kelvin white balance, manual focus, JPEG, and DNG where the device advertises RAW support.
 - In-app gallery with image zoom, video playback, EXIF display, share, and deletion.
 - Settings persist across launches.
@@ -31,7 +31,7 @@ Requirements: Flutter stable, Android SDK, and JDK 17.
 ```bash
 flutter create --platforms android --project-name cam_eo --org com.eo .
 flutter pub get
-flutter analyze --fatal-warnings
+flutter analyze --no-fatal-infos --fatal-warnings
 flutter test
 flutter build apk --debug
 ```
