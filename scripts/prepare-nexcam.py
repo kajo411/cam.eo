@@ -1609,10 +1609,10 @@ call_pattern = re.compile(r"(?m)^([ \t]*)sessionSettings,\n\1camera2OptionsBuild
 def add_portrait_hal_args(match):
     indent, closing_indent = match.groups()
     return (
-        f"{indent}sessionSettings,\\n"
-        f"{indent}activeHalExtendedSceneMode,\\n"
-        f"{indent}activeHalSceneMode,\\n"
-        f"{indent}camera2OptionsBuilder\\n"
+        f"{indent}sessionSettings,\n"
+        f"{indent}activeHalExtendedSceneMode,\n"
+        f"{indent}activeHalSceneMode,\n"
+        f"{indent}camera2OptionsBuilder\n"
         f"{closing_indent})"
     )
 camera_session_source, call_count = call_pattern.subn(
