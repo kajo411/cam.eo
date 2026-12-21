@@ -695,6 +695,23 @@ legacy_icon.parent.mkdir(parents=True, exist_ok=True)
 legacy_icon.write_bytes(icon_bytes)
 print("Prepared NexCam adaptive icon and legacy bitmap launcher resources.")
 
+# Point both launcher entry points at the NexCam artwork. The upstream manifest
+# otherwise keeps Google's default ic_launcher resources, so packaging a separate
+# NexCam bitmap alone does not change the icon shown by Android launchers.
+manifest = root / "app/src/main/AndroidManifest.xml"
+replace_once(
+    manifest,
+    'android:icon="@mipmap/ic_launcher"',
+    'android:icon="@mipmap/nexcam_launcher"',
+    "NexCam launcher icon reference",
+)
+replace_once(
+    manifest,
+    'android:roundIcon="@mipmap/ic_launcher_round"',
+    'android:roundIcon="@mipmap/nexcam_launcher"',
+    "NexCam round launcher icon reference",
+)
+
 # Add a short, premium blur-and-focus transition when switching Photo/Video or
 # front/rear cameras. Blur is applied to the embedded TextureView-backed
 # viewfinder so Android can composite the effect; it only runs for 320 ms.
