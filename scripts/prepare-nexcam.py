@@ -531,7 +531,9 @@ replace_once(
                             }
                         }
                         preferredEisMode in cameraConstraints.supportedStabilizationModes &&
-                            currentCameraSettings.targetFrameRate !in preferredEisMode.unsupportedFpsSet -> {
+                            currentCameraSettings.targetFrameRate !in
+                                cameraConstraints.unsupportedStabilizationFpsMap[preferredEisMode]
+                                    .orEmpty() -> {
                             preferredEisMode
                         }
                         else -> resolveStabilizationMode(
