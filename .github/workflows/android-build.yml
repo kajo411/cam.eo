@@ -108,18 +108,17 @@ jobs:
           APK="$(find upstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
           TAG="nexcam-beta-$(printf '%06d' '${{ github.run_number }}')-$(printf '%02d' '${{ github.run_attempt }}')"
+          DATE_LABEL="$(TZ=Asia/Jakarta date +'%d-%m-%Y/%-I:%M%P')"
           cat > /tmp/nexcam-release-notes.md <<'NEXCAM_NOTES'
           ## NexCam Beta #${{ github.run_number }}
-          Date: $(date -u +'%Y-%m-%d %H:%M UTC')
+          Date: DATE_PLACEHOLDER
 
           **Changes**
           - Added OFF, NAT, VIV, and BWHC live viewfinder and post-capture photo filters with non-destructive filtered-photo saving.
           - Added Portrait capture mode using CameraX Bokeh on supported cameras.
-          - Simplified the Portrait label and refined the Filter button size and position.
-
-          **Commit**
-          - ${{ github.sha }}
+          - Moved the Filter button above the zoom control and changed the mode label to Potrait.
           NEXCAM_NOTES
+          sed -i "s/DATE_PLACEHOLDER/$DATE_LABEL/" /tmp/nexcam-release-notes.md
           gh release create "$TAG" "$APK" --title "NexCam Beta #${{ github.run_number }}" --prerelease --notes-file /tmp/nexcam-release-notes.md
 
       - name: Keep Beta v1 (#176) and latest build
