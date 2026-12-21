@@ -109,6 +109,7 @@ class _GalleryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final file = path == null ? null : File(path!);
+    final isRaw = path?.toLowerCase().endsWith('.dng') == true;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -121,9 +122,9 @@ class _GalleryButton extends StatelessWidget {
           border: Border.all(color: Colors.white24),
         ),
         clipBehavior: Clip.antiAlias,
-        child: file != null && file.existsSync()
+        child: file != null && file.existsSync() && !isRaw
             ? Image.file(file, fit: BoxFit.cover)
-            : const Icon(Icons.photo_library_outlined, color: Colors.white70),
+            : Icon(isRaw ? Icons.raw_on : Icons.photo_library_outlined, color: Colors.white70),
       ),
     );
   }

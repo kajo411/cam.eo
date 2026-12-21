@@ -52,6 +52,59 @@ class Camera2Capabilities {
 class Camera2Bridge {
   static const MethodChannel _channel = MethodChannel('cam_eo/camera2');
 
+  Future<int?> startProPreview({
+    required String cameraId,
+    int width = 1920,
+    int height = 1080,
+  }) async {
+    try {
+      return await _channel.invokeMethod<int>('startProPreview', <String, Object?>{
+        'cameraId': cameraId,
+        'width': width,
+        'height': height,
+      });
+    } on PlatformException {
+      rethrow;
+    }
+  }
+
+  Future<void> setManualSettings({
+    required int iso,
+    required int exposureTimeNs,
+    required int kelvin,
+    required double focusDistance,
+  }) async {
+    await _channel.invokeMethod<bool>('setProManualSettings', <String, Object?>{
+      'iso': iso,
+      'exposureTimeNs': exposureTimeNs,
+      'kelvin': kelvin,
+      'focusDistance': focusDistance,
+    });
+  }
+
+  Future<String?> captureJpeg() =>
+      _channel.invokeMethod<String>('captureProJpeg');
+
+  Future<String?> captureRaw() =>
+      _channel.invokeMethod<String>('captureProRaw');
+
+  Future<void> stopProPreview() =>
+      _channel.invokeMethod<void>('stopProPreview');
+
+  Future<void> copyExifMetadata({
+    required String sourcePath,
+    required String destinationPath,
+    double? latitude,
+    double? longitude,
+  }) async {
+    await _channel.invokeMethod<bool>('copyExifMetadata', <String, Object?>{
+      'sourcePath': sourcePath,
+      'destinationPath': destinationPath,
+      'latitude': latitude,
+      'longitude': longitude,
+    });
+  }
+
   Future<Camera2Capabilities> capabilities({String? cameraId}) async {
     try {
       final result = await _channel.invokeMapMethod<Object?, Object?>(

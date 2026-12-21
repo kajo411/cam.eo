@@ -1,20 +1,32 @@
 # cam.eo
 
-cam.eo is an independent Android camera application. This branch is the Flutter migration of the previous native Android implementation.
+cam.eo is an independent Android camera application built with Flutter 3.x and Dart null-safety.
 
-## Current implementation
+## Identity
 
-- Flutter 3.x / Dart null-safety, package `cam_eo`.
-- Android application ID and Kotlin namespace: `com.eo.cam`.
-- Dark camera interface, camera preview, flash, front/rear switching, focus and exposure point, zoom, timer, video record/pause/resume.
-- Photo/video files stored in the app's private media folder and exported to Android's media gallery when the platform permits.
-- Grid, accelerometer-based level, focus reticle, photo looks, focal-length crop presets, and gallery viewer.
-- Settings persisted with SharedPreferences.
-- Camera2 capability inspection through a native Kotlin MethodChannel.
+- Display name: `cam.eo`
+- Dart package: `cam_eo`
+- Android application ID / Kotlin namespace: `com.eo.cam`
 
-## Build
+## Current Flutter implementation
 
-Flutter stable and Android SDK/JDK 17 are required.
+- Full-screen camera viewfinder with a dark, Leica-inspired visual language.
+- Rear/front camera selection, flash, tap-to-focus, tap-to-expose, exposure compensation, zoom controls, focal crop presets, self timer, grid, accelerometer level, and a live luma histogram.
+- Photo, video, portrait, night, Pro, and document modes.
+- Authentic and Vibrant looks are applied to the viewfinder and processed JPEG output.
+- Photo watermark includes cam.eo branding, device model, focal length, capture date, and available EXIF exposure details.
+- Optional GPS geotagging; front-camera mirroring; shutter sound preference.
+- Video recording with pause/resume and quality presets selected through the camera plugin.
+- Night capture uses a three-frame exposure bracket and a bounded-resolution blend.
+- Portrait capture uses on-device face detection with a feathered blur approximation around the detected subject.
+- Pro mode uses a native Camera2 preview/capture session with manual ISO, shutter time, Kelvin white balance, manual focus, JPEG, and DNG where the device advertises RAW support.
+- In-app gallery with image zoom, video playback, EXIF display, share, and deletion.
+- Settings persist across launches.
+- Blur/fade camera transitions animate mode and lens changes.
+
+## Build and test
+
+Requirements: Flutter stable, Android SDK, and JDK 17.
 
 ```bash
 flutter pub get
@@ -25,10 +37,10 @@ flutter build apk --debug
 
 APK: `build/app/outputs/flutter-apk/app-debug.apk`.
 
-The Flutter Beta workflow performs analysis, tests, APK build, and an Android emulator install/launch smoke test. Artifacts are short-lived while this branch is under development.
+The dedicated Flutter Beta workflow runs dependency resolution, analysis, widget tests, an Android debug APK build, and an emulator install/launch smoke test. Test artifacts are retained for one day.
 
-## Camera capability notes
+## Hardware-dependent behavior
 
-The camera plugin owns the active preview/capture session. Camera2 characteristics are queried natively, but those values do not automatically enable manual ISO, shutter-time, RAW/DNG, or sensor controls in the plugin session. Pro mode reports that limitation instead of claiming controls are active. Portrait depth blur, true multi-frame night fusion, and video 4K/60 capability selection still depend on device-specific capture pipelines and are not represented as completed features.
+Camera2 manual sensor and RAW support vary by device and lens. Video resolutions and frame rates are constrained by the camera plugin and device-reported stream configurations. Document mode currently provides a guided frame and capture; automatic document-corner detection and perspective correction are not implemented. Portrait blur is an on-device face-guided approximation, not a depth map or semantic person segmentation. Night fusion is a three-frame exposure blend and does not perform motion alignment.
 
-The app's visual direction is an original design informed by broad Xiaomi × Leica camera UX conventions; it does not use proprietary assets or claim affiliation.
+The UI is an original implementation inspired by broad Xiaomi × Leica camera UX conventions. It does not use proprietary assets or imply affiliation.

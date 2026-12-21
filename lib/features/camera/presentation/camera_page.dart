@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import '../domain/camera_mode.dart';
 import 'camera_providers.dart';
 import 'widgets/camera_mode_carousel.dart';
 import 'widgets/camera_overlays.dart';
+import 'widgets/pro_controls_panel.dart';
 import 'widgets/camera_top_bar.dart';
 import 'widgets/shutter_button.dart';
 import 'widgets/zoom_selector.dart';
@@ -32,6 +34,7 @@ class _CameraPageState extends ConsumerState<CameraPage>
   Offset? _reticle;
   StreamSubscription<AccelerometerEvent>? _accelerometerSubscription;
   double _levelAngle = 0;
+  double _zoomAtScaleStart = 1;
 
   @override
   void initState() {
@@ -45,6 +48,9 @@ class _CameraPageState extends ConsumerState<CameraPage>
       engine.gridEnabled = settings.grid;
       engine.levelEnabled = settings.level;
       engine.watermarkEnabled = settings.watermark;
+      engine.geotagEnabled = settings.geotag;
+      engine.mirrorFrontCamera = settings.mirrorFrontCamera;
+      engine.shutterSoundEnabled = settings.shutterSound;
       await engine.initialize();
       await engine.setResolution(settings.resolution);
     });
@@ -129,7 +135,7 @@ class _CameraPageState extends ConsumerState<CameraPage>
                 setState(() => engine.levelEnabled = value);
                 ref.read(settingsControllerProvider.notifier).update(level: value);
               },
-              onHistogram: () => setState(() => engine.histogramEnabled = !engine.histogramEnabled),
+              onHistogram: () => engine.setHistogramEnabled(!engine.histogramEnabled),
               onTimer: () => _chooseTimer(engine),
               onSettings: _openSettings,
             ),
@@ -137,16 +143,44 @@ class _CameraPageState extends ConsumerState<CameraPage>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (ready && controller != null)
-                    _buildPreview(engine, controller, settings.aspectRatio)
-                  else
-                    _buildUnavailable(engine),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 380),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      final blur = Tween<double>(begin: 12, end: 0).animate(
+                        CurvedAnimation(parent: animation, curve: Curves.easeOut),
+                      );
+                      return AnimatedBuilder(
+                        animation: blur,
+                        child: child,
+                        builder: (context, child) => Opacity(
+                          opacity: animation.value,
+                          child: ImageFiltered(
+                            imageFilter: ImageFilter.blur(sigmaX: blur.value, sigmaY: blur.value),
+                            child: child!,
+                          ),
+                        ),
+                      );
+                    },
+                    child: ready && engine.mode == CameraMode.pro && engine.proTextureId != null
+                        ? KeyedSubtree(
+                            key: ValueKey<String>('pro-${engine.proTextureId}'),
+                            child: _buildProPreview(engine.proTextureId!),
+                          )
+                        : ready && controller != null
+                            ? KeyedSubtree(
+                                key: ValueKey<String>('${engine.mode}-${engine.isFrontCamera}'),
+                                child: _buildPreview(engine, controller, settings.aspectRatio),
+                              )
+                            : _buildUnavailable(engine),
+                  ),
                   if (engine.gridEnabled && ready)
                     const IgnorePointer(child: CustomPaint(painter: GridPainter())),
                   if (engine.levelEnabled && ready)
                     IgnorePointer(child: LevelIndicator(angle: _levelAngle)),
                   if (engine.histogramEnabled && ready)
-                    const Positioned(right: 14, top: 18, child: HistogramOverlay()),
+                    Positioned(right: 14, top: 18, child: HistogramOverlay(values: engine.histogramValues)),
                   if (engine.mode == CameraMode.document && ready)
                     const IgnorePointer(child: DocumentFrameOverlay()),
                   if (ready && engine.mode != CameraMode.pro)
@@ -194,7 +228,9 @@ class _CameraPageState extends ConsumerState<CameraPage>
                 ],
               ),
             ),
-            if (ready) ...[
+            if (ready && engine.mode == CameraMode.pro)
+              ProControlsPanel(engine: engine),
+            if (ready && engine.mode != CameraMode.pro) ...[
               _LookSelector(
                 selected: engine.look,
                 onChanged: (value) => setState(() => engine.look = value),
@@ -207,8 +243,9 @@ class _CameraPageState extends ConsumerState<CameraPage>
                 onZoom: engine.setZoom,
                 onFocalLength: engine.setFocalLength,
               ),
-              CameraModeCarousel(selected: engine.mode, onSelected: engine.setMode),
             ],
+            if (ready)
+              CameraModeCarousel(selected: engine.mode, onSelected: engine.setMode),
             ShutterButton(
               mode: engine.mode,
               recording: engine.recording,
@@ -226,6 +263,13 @@ class _CameraPageState extends ConsumerState<CameraPage>
     );
   }
 
+  Widget _buildProPreview(int textureId) => Center(
+        child: AspectRatio(
+          aspectRatio: 4 / 3,
+          child: Texture(textureId: textureId),
+        ),
+      );
+
   Widget _buildPreview(CameraEngine engine, CameraController controller, String ratio) {
     final aspect = switch (ratio) {
       '16:9' => 9 / 16,
@@ -235,6 +279,12 @@ class _CameraPageState extends ConsumerState<CameraPage>
     return LayoutBuilder(
       builder: (context, constraints) => GestureDetector(
         behavior: HitTestBehavior.opaque,
+        onScaleStart: (_) => _zoomAtScaleStart = engine.zoom,
+        onScaleUpdate: (details) {
+          if ((details.scale - 1).abs() > 0.015) {
+            engine.setZoom(_zoomAtScaleStart * details.scale);
+          }
+        },
         onTapDown: (details) {
           final point = Offset(
             details.localPosition.dx / constraints.maxWidth,

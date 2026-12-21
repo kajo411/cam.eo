@@ -55,6 +55,17 @@ class ZoomSelector extends StatelessWidget {
           }).toList(),
         ),
         const SizedBox(height: 5),
+        if (maxZoom > minZoom)
+          SizedBox(
+            width: 240,
+            height: 30,
+            child: Slider(
+              value: zoom.clamp(minZoom, maxZoom),
+              min: minZoom,
+              max: maxZoom,
+              onChanged: onZoom,
+            ),
+          ),
         SizedBox(
           height: 28,
           child: ListView(
@@ -63,14 +74,17 @@ class ZoomSelector extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 30),
             children: AppConstants.focalLengths.map((length) {
               final selected = length == focalLength;
+              final supported = length / 23.0 >= minZoom && length / 23.0 <= maxZoom;
               return GestureDetector(
-                onTap: () => onFocalLength(length),
+                onTap: supported ? () => onFocalLength(length) : null,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   child: Text(
                     '${length}mm',
                     style: TextStyle(
-                      color: selected ? AppConstants.accent : Colors.white38,
+                      color: selected
+                          ? AppConstants.accent
+                          : supported ? Colors.white38 : Colors.white12,
                       fontSize: 10,
                     ),
                   ),

@@ -73,24 +73,25 @@ class _GalleryPageState extends State<GalleryPage> {
                     itemBuilder: (context, index) {
                       final file = _files[index];
                       final video = file.path.toLowerCase().endsWith('.mp4');
+                      final raw = file.path.toLowerCase().endsWith('.dng');
                       return GestureDetector(
                         onTap: () => _open(file),
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            if (video)
-                              const ColoredBox(
+                            if (video || raw)
+                              ColoredBox(
                                 color: Color(0xFF202020),
-                                child: Icon(Icons.play_circle_outline, size: 38),
+                                child: Icon(raw ? Icons.raw_on : Icons.play_circle_outline, size: 38),
                               )
                             else
                               Image.file(file, fit: BoxFit.cover),
-                            if (video)
+                            if (video || raw)
                               const Align(
                                 alignment: Alignment.bottomRight,
                                 child: Padding(
                                   padding: EdgeInsets.all(6),
-                                  child: Icon(Icons.videocam, size: 17),
+                                  child: Icon(raw ? Icons.raw_on : Icons.videocam, size: 17),
                                 ),
                               ),
                           ],
@@ -149,6 +150,7 @@ class _MediaDetailPageState extends State<_MediaDetailPage> {
   @override
   Widget build(BuildContext context) {
     final isVideo = widget.file.path.toLowerCase().endsWith('.mp4');
+    final isRaw = widget.file.path.toLowerCase().endsWith('.dng');
     final exifLines = _metadata.entries
         .where((entry) => <String>[
               'EXIF DateTimeOriginal',
@@ -182,7 +184,9 @@ class _MediaDetailPageState extends State<_MediaDetailPage> {
             child: Center(
               child: isVideo
                   ? _buildVideoPlayer()
-                  : InteractiveViewer(
+                  : isRaw
+                      ? const Icon(Icons.raw_on, size: 82, color: Colors.white54)
+                      : InteractiveViewer(
                       minScale: 1,
                       maxScale: 5,
                       child: Image.file(widget.file, fit: BoxFit.contain),

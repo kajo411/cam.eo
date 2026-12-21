@@ -54,17 +54,26 @@ class SettingsPage extends ConsumerWidget {
           SwitchListTile(
             title: const Text('Geotag photos'),
             value: settings.geotag,
-            onChanged: (value) => controller.update(geotag: value),
+            onChanged: (value) {
+              camera.geotagEnabled = value;
+              controller.update(geotag: value);
+            },
           ),
           SwitchListTile(
             title: const Text('Mirror front camera'),
             value: settings.mirrorFrontCamera,
-            onChanged: (value) => controller.update(mirrorFrontCamera: value),
+            onChanged: (value) {
+              camera.mirrorFrontCamera = value;
+              controller.update(mirrorFrontCamera: value);
+            },
           ),
           SwitchListTile(
             title: const Text('Shutter sound'),
             value: settings.shutterSound,
-            onChanged: (value) => controller.update(shutterSound: value),
+            onChanged: (value) {
+              camera.shutterSoundEnabled = value;
+              controller.update(shutterSound: value);
+            },
           ),
           SwitchListTile(
             title: const Text('cam.eo watermark'),

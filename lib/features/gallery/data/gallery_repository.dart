@@ -17,7 +17,7 @@ class GalleryRepository {
       return !(name.endsWith('.jpg') ||
           name.endsWith('.jpeg') ||
           name.endsWith('.png') ||
-          name.endsWith('.mp4'));
+          name.endsWith('.mp4') || name.endsWith('.dng'));
     });
     files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
     return files;

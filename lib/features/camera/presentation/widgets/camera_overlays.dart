@@ -54,7 +54,8 @@ class LevelIndicator extends StatelessWidget {
 }
 
 class HistogramOverlay extends StatelessWidget {
-  const HistogramOverlay({super.key});
+  const HistogramOverlay({required this.values, super.key});
+  final List<double> values;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -67,16 +68,15 @@ class HistogramOverlay extends StatelessWidget {
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
-          children: List<Widget>.generate(20, (index) {
-            final height = (math.sin(index * 0.52).abs() * 0.55 + 0.22) * 34;
+          children: values.map((value) {
             return Expanded(
               child: Container(
-                height: height,
+                height: value.clamp(0.0, 1.0) * 34,
                 margin: const EdgeInsets.symmetric(horizontal: 0.7),
                 color: Colors.white70,
               ),
             );
-          }),
+          }).toList(),
         ),
       );
 }
