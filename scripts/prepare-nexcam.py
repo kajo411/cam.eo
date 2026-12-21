@@ -1492,9 +1492,31 @@ class PortraitCaptureSubModeProvider(
         }
     }
 
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun supportsHalPortraitScene(cameraInfo: CameraInfo): Boolean {
+        return try {
+            Camera2CameraInfo.from(cameraInfo)
+                .getCameraCharacteristic(CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES)
+                ?.contains(CameraMetadata.CONTROL_SCENE_MODE_PORTRAIT) == true
+        } catch (exception: Exception) {
+            Log.i(TAG, "Camera2 HAL does not expose the Portrait scene mode", exception)
+            false
+        }
+    }
+
+    private fun supportsHalPortrait(cameraInfo: CameraInfo): Boolean =
+        supportsHalBokeh(cameraInfo) || supportsHalPortraitScene(cameraInfo)
+
     override fun camera2ExtendedSceneMode(cameraInfo: CameraInfo): Int? =
         if (supportsHalBokeh(cameraInfo)) {
             CameraMetadata.CONTROL_EXTENDED_SCENE_MODE_BOKEH_STILL_CAPTURE
+        } else {
+            null
+        }
+
+    override fun camera2SceneMode(cameraInfo: CameraInfo): Int? =
+        if (!supportsHalBokeh(cameraInfo) && supportsHalPortraitScene(cameraInfo)) {
+            CameraMetadata.CONTROL_SCENE_MODE_PORTRAIT
         } else {
             null
         }
@@ -1504,7 +1526,7 @@ class PortraitCaptureSubModeProvider(
         cameraProvider: ProcessCameraProvider,
         cameraInfo: CameraInfo
     ): Boolean {
-        if (supportsHalBokeh(cameraInfo)) return true
+        if (supportsHalPortrait(cameraInfo)) return true
         return try {
             extensionsManager(cameraProvider)
                 .isExtensionAvailable(cameraInfo.cameraSelector, ExtensionMode.BOKEH)
@@ -1526,7 +1548,7 @@ class PortraitCaptureSubModeProvider(
     override val sessionBinding = CameraSessionBinding.SingleCamera {
             cameraProvider, baseSelector ->
         val baseCameraInfo = cameraProvider.getCameraInfo(baseSelector)
-        if (supportsHalBokeh(baseCameraInfo)) {
+        if (supportsHalPortrait(baseCameraInfo)) {
             // Use the standard Camera2 request path so the device HAL performs native Bokeh.
             baseSelector
         } else {
@@ -1556,6 +1578,9 @@ replace_once(
      */
     fun camera2ExtendedSceneMode(cameraInfo: CameraInfo): Int? = null
 
+    /** Optional standard Camera2 scene mode (for example, PORTRAIT) advertised by HAL. */
+    fun camera2SceneMode(cameraInfo: CameraInfo): Int? = null
+
     /**
      * Returns true if this sub-mode is supported on the given [cameraInfo] / [cameraProvider].
      */
@@ -1568,9 +1593,11 @@ replace_once(
     camera_session,
     """    if (needsUpdate) {
         Camera2CameraControl.from(camera.cameraControl)""",
-    """    val extendedSceneMode = sessionSettings?.activeCaptureSubMode?.let { subModeKey ->
-        captureSubModeProviders[subModeKey]?.camera2ExtendedSceneMode(camera.cameraInfo)
+    """    val activeSubModeProvider = sessionSettings?.activeCaptureSubMode?.let { subModeKey ->
+        captureSubModeProviders[subModeKey]
     }
+    val extendedSceneMode = activeSubModeProvider?.camera2ExtendedSceneMode(camera.cameraInfo)
+    val standardSceneMode = activeSubModeProvider?.camera2SceneMode(camera.cameraInfo)
     if (prevTransientSettings == null && extendedSceneMode != null) {
         optionsBuilder.setCaptureRequestOption(
             CaptureRequest.CONTROL_MODE,
@@ -1579,6 +1606,16 @@ replace_once(
         optionsBuilder.setCaptureRequestOption(
             CaptureRequest.CONTROL_EXTENDED_SCENE_MODE,
             extendedSceneMode
+        )
+        needsUpdate = true
+    } else if (prevTransientSettings == null && standardSceneMode != null) {
+        optionsBuilder.setCaptureRequestOption(
+            CaptureRequest.CONTROL_MODE,
+            CameraMetadata.CONTROL_MODE_USE_SCENE_MODE
+        )
+        optionsBuilder.setCaptureRequestOption(
+            CaptureRequest.CONTROL_SCENE_MODE,
+            standardSceneMode
         )
         needsUpdate = true
     }
