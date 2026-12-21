@@ -153,3 +153,13 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - Follow-up commit `35a8aea` caches the filtered preview bitmap across unrelated recompositions. The workflow release-note commit is `ff24affa`; its build #168 also passed Gradle compilation, icon packaging, and KVM setup. Emulator smoke test was still running at the last check.
 - README filter documentation commit: `ac45b36`. Project-memory update commit: `babc907`.
 - Do not mark the feature complete yet: wait for #168 emulator smoke test and Beta release; then exercise the filter controls on an emulator with a captured image and verify a saved filtered copy.
+
+
+## Beta #168 release and emulator follow-up — 21 December 2026
+- Final filter source/release-note commit: `ff24affa63c36fd15879630dd87701bb9b754006`.
+- GitHub Actions run #168 completed successfully: Gradle APK build, launcher icon verification, KVM setup, Android API 35 install/launch smoke test, APK artifact upload, and GitHub Release publication all passed.
+- Published APK: https://github.com/kajo411/nexcam/releases/download/nexcam-beta-000168-01/app-stable-debug.apk
+- Release page: https://github.com/kajo411/nexcam/releases/tag/nexcam-beta-000168-01
+- Installed Beta #168 in a separate Limrun Android emulator. App launched, camera permission flow completed, and the camera screen rendered. The emulator's virtual camera feed was black and tapping capture returned `Image Capture Failure`; this prevented manual navigation to the post-capture filter strip and verification of saving a filtered JPEG. This is an emulator camera-input limitation, not an app-launch crash.
+- Feature status: filter editor is implemented and compiles; filtered JPEG saving is designed as a separate copy, leaving the original intact. The standard API 35 smoke test passed, but filter interaction and output-file pixel verification remain pending on a device/emulator with a working camera input. Live camera preview filters are not included in this first filter pass.
+- Latest docs-only project-memory commit is this update; README and project-memory changes are excluded from Android build triggers.
