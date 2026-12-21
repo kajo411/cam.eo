@@ -1,8 +1,8 @@
 # NexCam last build source
 
-- Source commit: 16e05a300c2094e3541bb0ac028e41353a20ff60
-- Build: Beta #169 source baseline (workflow run associated with this commit)
-- Workflow: https://github.com/kajo411/nexcam/actions
-- Recorded at: 2026-12-21 (initial baseline)
+- Source commit: 8640931e7ed57baa8d34fd93d6ad4002831be56d
+- Build: Beta #171 (attempt 1)
+- Workflow: https://github.com/kajo411/nexcam/actions/runs/50736521571
+- Recorded at: 2026-12-21 05:36:42 UTC
 
 This file is updated automatically by the Android build workflow. The source commit is the exact repository revision checked out for that build.
