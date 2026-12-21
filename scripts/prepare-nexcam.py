@@ -1328,7 +1328,7 @@ import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState",
+import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState""",
     "camera filter selector imports",
 )
 replace_once(
