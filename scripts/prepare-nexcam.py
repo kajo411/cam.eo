@@ -788,6 +788,28 @@ replace_once(
     "apply blur only to active camera viewfinder",
 )
 
+# Log the actual bound video stream so a requested UHD setting can be verified.
+camera_session_quality_log = root / "core/camera/src/main/java/com/google/jetpackcamera/core/camera/CameraSession.kt"
+replace_once(
+    camera_session_quality_log,
+    """                            val videoQuality = getVideoQualityFromResolution(
+                                resolutionInfo?.resolution
+                            )
+                            if (resolutionInfo != null &&""",
+    """                            val videoQuality = getVideoQualityFromResolution(
+                                resolutionInfo?.resolution
+                            )
+                            Log.i(
+                                TAG,
+                                "NexCam bound video stream requested=${sessionSettings.videoQuality} " +
+                                    "actual=${resolutionInfo?.resolution} quality=$videoQuality " +
+                                    "stabilization=${sessionSettings.stabilizationMode} " +
+                                    "dynamicRange=${sessionSettings.dynamicRange}"
+                            )
+                            if (resolutionInfo != null &&""",
+    "log actual bound video resolution and stabilization",
+)
+
 # UHD is requested in SDR because some camera devices expose 4K only for SDR.
 quality_method_pattern = re.compile(
     r"(    override suspend fun setVideoQuality\(videoQuality: VideoQuality\) \{).*?(\n    \}\n\n    override suspend fun setMirrorMode)",
@@ -808,7 +830,14 @@ quality_method_replacement = r"""\1
                 ?.tryApplyDynamicRangeConstraints()
                 ?.tryApplyVideoQualityConstraints()
                 ?.tryApplyCaptureSubModeConstraints()
-        }\2"""
+        }
+        val appliedSettings = currentSettings.value
+        Log.i(
+            TAG,
+            "NexCam quality request=$videoQuality applied=${appliedSettings?.videoQuality} " +
+                "lens=${appliedSettings?.cameraLensFacing} mode=${appliedSettings?.captureMode} " +
+                "dynamicRange=${appliedSettings?.dynamicRange}"
+        )\2"""
 camera_source = camera_system.read_text()
 camera_source, quality_count = quality_method_pattern.subn(
     quality_method_replacement, camera_source, count=1
