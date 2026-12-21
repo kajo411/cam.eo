@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare Google's Jetpack Camera App source for the NexCam test build."""
+"""Prepare Google's Jetpack Camera App source for the cam.eo build."""
 from pathlib import Path
 import re
 import sys
@@ -32,7 +32,7 @@ text = text.replace(old_id, 'applicationId = "com.nexcam.camera"', 1)
 gradle.write_text(text)
 
 settings_text = settings.read_text()
-settings_text, count = re.subn(r'rootProject\.name\s*=\s*"[^"]+"', 'rootProject.name = "NexCam"', settings_text, count=1)
+settings_text, count = re.subn(r'rootProject\.name\s*=\s*"[^"]+"', 'rootProject.name = "cam.eo"', settings_text, count=1)
 if count != 1:
     raise SystemExit("Could not safely rename Gradle root project")
 settings.write_text(settings_text)
@@ -848,7 +848,7 @@ if quality_count != 1:
     raise SystemExit("Could not safely patch UHD/SDR video quality method")
 camera_system.write_text(camera_source)
 
-print("Prepared NexCam: app identity applied and camera thumbnail opens Android's default Gallery viewer.")
+print("Prepared cam.eo: app identity applied and camera thumbnail opens Android's default Gallery viewer.")
 
 
 # NexCam photo filters: non-destructive post-capture editing.
