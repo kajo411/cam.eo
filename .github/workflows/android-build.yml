@@ -57,7 +57,7 @@ jobs:
           RESOURCE_DUMP="$(mktemp)"
           "$AAPT" dump resources "$APK" | tee "$RESOURCE_DUMP"
           grep -q "mipmap/nexcam_launcher" "$RESOURCE_DUMP"
-          grep -q "mipmap-nodpi.*nexcam_launcher.jpg" "$RESOURCE_DUMP"
+          grep -q "mipmap-nodpi.*nexcam_launcher.png" "$RESOURCE_DUMP"
           echo "Verified: adaptive and legacy NexCam launcher icon resources are packaged."
 
       - name: Enable KVM for hardware-accelerated Android emulator
@@ -111,7 +111,7 @@ jobs:
           ## NexCam Beta #${{ github.run_number }}
 
           **Changes**
-          - Fixed Classic Lens launcher icon clipping and verified the icon is packaged in the APK.
+          - Restored the Classic Lens launcher icon.
 
           **Commit**
           - ${{ github.sha }}
