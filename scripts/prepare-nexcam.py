@@ -2130,3 +2130,50 @@ internal object PortraitCaptureSubModeModule {
 replace_once(settings, 'include(":core:camera:auto:auto-di")', 'include(":core:camera:auto:auto-di")\ninclude(":core:camera:portrait")\ninclude(":core:camera:portrait:portrait-di")', "register Portrait CameraX Bokeh modules")
 replace_once(gradle, 'implementation(project(":core:camera:auto:auto-di"))', 'implementation(project(":core:camera:auto:auto-di"))\n    implementation(project(":core:camera:portrait:portrait-di"))', "wire Portrait Bokeh sub-mode into app")
 print("Prepared NexCam: Portrait CameraX Bokeh mode (only exposed on supported cameras).")
+
+
+# Refine the complete camera top toolbar into a single restrained Leica-style glass surface.
+# Keep the upstream status controls and their actions intact; only improve their shared
+# container, spacing, and hierarchy so the bar reads as one coherent camera instrument.
+replace_once(
+    preview_screen,
+    """                modifier = slotModifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "cam.eo",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 2.4.sp,""",
+    """                modifier = slotModifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color(0xE61B1B1B),
+                                Color(0xCC101010),
+                                Color(0xB30A0A0A)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.16f),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+                    )
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "cam.eo",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.9.sp,""",
+    "unified glass-style top toolbar with refined brand spacing",
+)
+
+print("Prepared cam.eo: unified glass-style camera top toolbar.")
