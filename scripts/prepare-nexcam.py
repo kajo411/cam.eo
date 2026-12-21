@@ -651,6 +651,15 @@ else:
     tag = tag[:-1] + ' android:roundIcon="@mipmap/nexcam_launcher">'
 manifest.write_text(manifest_text[:match.start()] + tag + manifest_text[match.end():])
 
+# Fail the build immediately if either launcher entry point does not reference
+# the generated NexCam icon. This catches manifest/resource regressions.
+patched_manifest = manifest.read_text()
+application_tag = re.search("<application" + chr(92) + "b[^>]*>", patched_manifest, flags=re.DOTALL)
+if not application_tag or '@mipmap/nexcam_launcher' not in application_tag.group(0):
+    raise SystemExit("NexCam launcher icon was not applied to android:icon")
+if 'android:roundIcon="@mipmap/nexcam_launcher"' not in application_tag.group(0):
+    raise SystemExit("NexCam launcher icon was not applied to android:roundIcon")
+
 res = root / "app/src/main/res"
 (res / "values").mkdir(parents=True, exist_ok=True)
 (res / "drawable").mkdir(parents=True, exist_ok=True)
@@ -663,14 +672,15 @@ vector = '''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F8F9FA" android:pathData="M23,34 L34,34 L40,27 L68,27 L74,34 L85,34 C90,34 94,38 94,43 L94,74 C94,79 90,83 85,83 L23,83 C18,83 14,79 14,74 L14,43 C14,38 18,34 23,34 Z"/>
-    <path android:fillColor="#202124" android:pathData="M54,36 A22,22 0,1 0,54 80 A22,22 0,1 0,54 36 Z"/>
-    <path android:fillColor="#EA4335" android:pathData="M54,36 A22,22 0,0 1,76 58 L68,58 A14,14 0,0 0,54 44 Z"/>
-    <path android:fillColor="#FBBC05" android:pathData="M76,58 A22,22 0,0 1,54 80 L54,72 A14,14 0,0 0,68 58 Z"/>
-    <path android:fillColor="#34A853" android:pathData="M54,80 A22,22 0,0 1,32 58 L40,58 A14,14 0,0 0,54 72 Z"/>
-    <path android:fillColor="#4285F4" android:pathData="M32,58 A22,22 0,0 1,54 36 L54,44 A14,14 0,0 0,40 58 Z"/>
-    <path android:fillColor="#202124" android:pathData="M54,47 A11,11 0,1 0,54 69 A11,11 0,1 0,54 47 Z"/>
-    <path android:fillColor="#5F6368" android:pathData="M80,41 A4,4 0,1 0,80 49 A4,4 0,1 0,80 41 Z"/>
+    <!-- Keep all foreground artwork inside the adaptive-icon safe zone. -->
+    <path android:fillColor="#F8F9FA" android:pathData="M30,36 L38,36 L42,31 L66,31 L70,36 L78,36 C82,36 84,39 84,43 L84,69 C84,73 81,76 77,76 L31,76 C27,76 24,73 24,69 L24,43 C24,39 27,36 30,36 Z"/>
+    <path android:fillColor="#202124" android:pathData="M54,38 A18,18 0,1 0,54 74 A18,18 0,1 0,54 38 Z"/>
+    <path android:fillColor="#EA4335" android:pathData="M54,38 A18,18 0,0 1,72 56 L65,56 A11,11 0,0 0,54 45 Z"/>
+    <path android:fillColor="#FBBC05" android:pathData="M72,56 A18,18 0,0 1,54 74 L54,67 A11,11 0,0 0,65 56 Z"/>
+    <path android:fillColor="#34A853" android:pathData="M54,74 A18,18 0,0 1,36 56 L43,56 A11,11 0,0 0,54 67 Z"/>
+    <path android:fillColor="#4285F4" android:pathData="M36,56 A18,18 0,0 1,54 38 L54,45 A11,11 0,0 0,43 56 Z"/>
+    <path android:fillColor="#202124" android:pathData="M54,47 A9,9 0,1 0,54 65 A9,9 0,1 0,54 47 Z"/>
+    <path android:fillColor="#5F6368" android:pathData="M74,40 A3,3 0,1 0,74 46 A3,3 0,1 0,74 40 Z"/>
 </vector>
 '''
 (res / "drawable/nexcam_launcher_foreground.xml").write_text(vector)
