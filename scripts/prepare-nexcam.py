@@ -1278,7 +1278,6 @@ replace_once(
     """import androidx.compose.runtime.Composable""",
     """import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1315,8 +1314,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp""",
     "camera filter selector Compose imports",
@@ -1337,21 +1334,11 @@ replace_once(
     var showNexCamFilters by remember { mutableStateOf(false) }
     val nexCamHaptics = LocalHapticFeedback.current
     val nexCamFilterOptions = NexCamLiveFilter.values()
-    val nexCamFilterItemHeight = 36.dp
-    val nexCamFilterItemHeightPx = with(LocalDensity.current) { nexCamFilterItemHeight.toPx() }
+    val nexCamFilterItemHeight = 42.dp
     val selectedNexCamFilterIndex = nexCamFilterOptions.indexOf(selectedNexCamFilter)
     val nexCamFilterIndicatorOffset by animateDpAsState(
         targetValue = nexCamFilterItemHeight * selectedNexCamFilterIndex
     )
-    fun selectNexCamFilterAt(positionY: Float) {
-        val index = (positionY / nexCamFilterItemHeightPx).toInt()
-            .coerceIn(0, nexCamFilterOptions.lastIndex)
-        val filter = nexCamFilterOptions[index]
-        if (selectedNexCamFilter != filter) {
-            nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            selectedNexCamFilter = filter
-        }
-    }
     CompositionLocalProvider(LocalNexCamLiveFilter provides selectedNexCamFilter) {
     CaptureScaffold(
         captureUiState = readyStateProvider,""",
@@ -1394,23 +1381,17 @@ replace_once(
                 modifier = slotModifier,
                 contentAlignment = Alignment.Center
             ) {
-                AnimatedVisibility(
-                    visible = !showNexCamFilters,
-                    enter = fadeIn() + slideInVertically { it / 3 },
-                    exit = fadeOut() + slideOutVertically { it / 3 }
-                ) {
-                    CaptureScaffoldDefaults.ZoomControls(
-                        uiState = readyStateProvider().zoomControlUiState,
-                        onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
-                        modifier = Modifier
-                            .fillMaxWidth(0.76f)
-                            .graphicsLayer {
-                                scaleX = 0.92f
-                                scaleY = 0.92f
-                                transformOrigin = TransformOrigin(0.5f, 0.5f)
-                            }
-                    )
-                }
+                CaptureScaffoldDefaults.ZoomControls(
+                    uiState = readyStateProvider().zoomControlUiState,
+                    onChangeZoom = { ratio -> animateZoomTo(ratio, LensToZoom.PRIMARY) },
+                    modifier = Modifier
+                        .fillMaxWidth(0.76f)
+                        .graphicsLayer {
+                            scaleX = 0.92f
+                            scaleY = 0.92f
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        }
+                )
 
                 AnimatedVisibility(
                     visible = showNexCamFilters,
@@ -1425,17 +1406,6 @@ replace_once(
                         modifier = Modifier
                             .width(116.dp)
                             .height(nexCamFilterItemHeight * nexCamFilterOptions.size)
-                            .pointerInput(showNexCamFilters) {
-                                detectDragGestures(
-                                    onDragStart = { position -> selectNexCamFilterAt(position.y) },
-                                    onDrag = { change, _ ->
-                                        selectNexCamFilterAt(change.position.y)
-                                        change.consume()
-                                    },
-                                    onDragEnd = { showNexCamFilters = false },
-                                    onDragCancel = { showNexCamFilters = false }
-                                )
-                            }
                     ) {
                         Box(
                             modifier = Modifier
@@ -1472,7 +1442,12 @@ replace_once(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(nexCamFilterItemHeight),
+                                        .height(nexCamFilterItemHeight)
+                                        .clickable {
+                                            nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedNexCamFilter = filter
+                                            showNexCamFilters = false
+                                        },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
