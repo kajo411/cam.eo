@@ -1410,6 +1410,69 @@ replace_once(
     "render OFF NAT VIV BWHC selector on camera screen",
 )
 
+
+# Keep the Photo / Night / Portrait carousel present while the camera's first
+# lens-capability query is still loading. It is displayed disabled until the
+# active lens reports its real supported modes, avoiding premature selection.
+submode_adapter = root / "ui/uistateadapter/capture/src/main/java/com/google/jetpackcamera/ui/uistateadapter/capture/CaptureSubModeUiStateAdapter.kt"
+replace_once(
+    submode_adapter,
+    """    val currentLensConstraints = systemConstraints.forCurrentLens(cameraAppSettings)
+        ?: return CaptureSubModeUiState.Unavailable
+
+    val parentCaptureMode = cameraAppSettings.captureMode""",
+    """    val parentCaptureMode = cameraAppSettings.captureMode
+    val currentLensConstraints = systemConstraints.forCurrentLens(cameraAppSettings) ?: run {
+        val loadingDescriptors = systemConstraints.captureSubModeDescriptors.values
+            .filter { it.parentCaptureMode == parentCaptureMode }
+            .filter { descriptor ->
+                val subModePolicy = systemConstraints.captureSubModePolicies[descriptor.id]
+                if (cameraFeaturePolicy != null && subModePolicy != null) {
+                    cameraFeaturePolicy.isCompatibleWith(subModePolicy)
+                } else {
+                    true
+                }
+            }
+        if (loadingDescriptors.isEmpty()) {
+            return CaptureSubModeUiState.Unavailable
+        }
+        val loadingDefaultLabelResId = when (parentCaptureMode) {
+            CaptureMode.STANDARD -> R.string.capture_mode_standard_default
+            CaptureMode.IMAGE_ONLY -> R.string.capture_mode_photo_default
+            CaptureMode.VIDEO_ONLY -> R.string.capture_mode_video_default
+        }
+        val loadingDefaultDescriptor = CaptureSubModeDescriptor(
+            id = CaptureSubModeId.DEFAULT,
+            parentCaptureMode = parentCaptureMode,
+            labelResId = loadingDefaultLabelResId,
+            sortOrder = 0
+        )
+        val loadingOptions = (loadingDescriptors + loadingDefaultDescriptor)
+            .sortedWith(compareBy<CaptureSubModeDescriptor> { it.sortOrder }.thenBy { it.id.value })
+            .map { descriptor ->
+                SingleSelectableUiState.SelectableUi(
+                    CaptureSubModeOption(
+                        id = descriptor.id,
+                        labelResId = descriptor.labelResId
+                    )
+                )
+            }
+        val loadingSelectedId = if (
+            loadingDescriptors.any { it.id == cameraAppSettings.captureSubModeId }
+        ) {
+            cameraAppSettings.captureSubModeId
+        } else {
+            CaptureSubModeId.DEFAULT
+        }
+        return CaptureSubModeUiState.Available(
+            selectedSubMode = loadingSelectedId,
+            availableSubModes = loadingOptions,
+            isEnabled = false
+        )
+    }""",
+    "show camera mode carousel while initial lens capabilities load",
+)
+
 print("Prepared NexCam: Android 15 minimum and live viewfinder filters OFF/NAT/VIV/BWHC.")
 
 # NexCam Portrait mode: native CameraX Bokeh extension on supported cameras.
