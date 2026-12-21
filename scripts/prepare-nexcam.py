@@ -1408,10 +1408,10 @@ replace_once(
                         Box(
                             modifier = Modifier
                                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                .background(Color.White.copy(alpha = 0.16f))
+                                .background(Color.Black.copy(alpha = 0.58f))
                                 .border(
                                     width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.26f),
+                                    color = Color.White.copy(alpha = 0.18f),
                                     shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                                 )
                                 .clickable {
@@ -1467,7 +1467,15 @@ replace_once(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .offset(y = (-38).dp)
-                        .fillMaxWidth(0.82f),
+                        .fillMaxWidth(0.82f)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                        .background(Color.Black.copy(alpha = 0.62f))
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.16f),
+                            androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+                        )
+                        .padding(horizontal = 7.dp, vertical = 5.dp),
                     enter = fadeIn() + slideInVertically { it / 2 },
                     exit = fadeOut() + slideOutVertically { it / 2 }
                 ) {
@@ -1476,25 +1484,46 @@ replace_once(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         nexCamFilterOptions.forEach { filter ->
-                            Box(
+                            Column(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp))
+                                    .background(
+                                        if (selectedNexCamFilter == filter) {
+                                            Color.White.copy(alpha = 0.11f)
+                                        } else {
+                                            Color.Transparent
+                                        }
+                                    )
                                     .clickable {
                                         nexCamHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         selectedNexCamFilter = filter
                                         showNexCamFilters = false
                                     }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
+                                    .padding(vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
                             ) {
                                 Text(
                                     text = filter.label,
-                                    fontSize = 12.sp,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 1.1.sp,
                                     color = if (selectedNexCamFilter == filter) {
-                                        Color.Red
+                                        Color.White
                                     } else {
-                                        Color.White.copy(alpha = 0.78f)
+                                        Color.White.copy(alpha = 0.62f)
                                     }
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 4.dp)
+                                        .width(5.dp)
+                                        .height(2.dp)
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                                        .background(
+                                            if (selectedNexCamFilter == filter) Color(0xFFE53935)
+                                            else Color.Transparent
+                                        )
                                 )
                             }
                         }
@@ -1505,10 +1534,10 @@ replace_once(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.16f))
+                        .background(Color.Black.copy(alpha = 0.58f))
                         .border(
                             width = 1.dp,
-                            color = Color.White.copy(alpha = 0.26f),
+                            color = Color.White.copy(alpha = 0.18f),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                         )
                         .clickable {
@@ -1520,9 +1549,10 @@ replace_once(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "FILTER",
+                        "LOOKS",
                         fontSize = 9.sp,
-                        color = if (showNexCamFilters) Color.Red else Color.White
+                        letterSpacing = 1.2.sp,
+                        color = if (showNexCamFilters) Color(0xFFE53935) else Color.White
                     )
                 }
             }
