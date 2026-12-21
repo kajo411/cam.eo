@@ -771,8 +771,7 @@ quality_method_replacement = r"""\1
                 ?.tryApplyDynamicRangeConstraints()
                 ?.tryApplyVideoQualityConstraints()
                 ?.tryApplyCaptureSubModeConstraints()
-        }
-    }\2"""
+        }\2"""
 camera_source = camera_system.read_text()
 camera_source, quality_count = quality_method_pattern.subn(
     quality_method_replacement, camera_source, count=1
