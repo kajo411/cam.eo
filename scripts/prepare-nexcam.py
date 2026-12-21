@@ -261,15 +261,10 @@ replace_once(
 )
 replace_once(
     capture_scaffold,
-    """            HdrIndicator(
-                hdrUiState = currentUiState().hdrUiState,
-                modifier = Modifier.testTag("nexcam_hdr_status")
-            )
-            VideoQualityIcon(
+    """            VideoQualityIcon(
                 videoQuality = videoQualityState.value,
                 modifier = Modifier.testTag(VIDEO_QUALITY_TAG)
-            )
-            StabilizationIcon""",
+            )""",
     """            androidx.compose.foundation.layout.Box {
                 VideoQualityIcon(
                     videoQuality = videoQualityState.value,
@@ -303,8 +298,7 @@ replace_once(
                         }
                     )
                 }
-            }
-            StabilizationIcon""",
+            }""",
     "video quality popup applies selected CameraX quality",
 )
 
