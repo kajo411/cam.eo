@@ -124,7 +124,7 @@ jobs:
             while IFS= read -r SUBJECT; do
               [ -n "$SUBJECT" ] || continue
               # Ignore repository/build bookkeeping; these are not app changes.
-              if [[ "$SUBJECT" =~ ^(Record NexCam build source commit|Simplify changelog|Update changelog|Update build workflow) ]]; then
+              if [[ "$SUBJECT" == "Record NexCam build source commit" || "$SUBJECT" == "Simplify changelog date and remove commit reference" || "$SUBJECT" == "Generate incremental Changes and Fixes release notes" || "$SUBJECT" == "Pass previous build revision to changelog generator" || "$SUBJECT" == Update* ]]; then
                 continue
               fi
               if [[ "$SUBJECT" =~ ^([Ff]ix|[Bb]ug[Ff]ix)(\(|:|[[:space:]]) ]] || [[ "$SUBJECT" =~ [[:space:]]([Ff]ix|[Ff]ixed|[Ff]ixes)[[:space:]] ]]; then
