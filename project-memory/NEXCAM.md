@@ -145,3 +145,11 @@ Saat pengguna mengetik “NexCam” atau meminta melanjutkan proyek:
 - Commits: `f1b1ddf` (initial filter controls), `3de8779` (save pipeline), `35a8aea` (preview rendering optimization), `ff24affa` (release-note template).
 - Build runs triggered by these commits: #165, #166, #167 and #168; do not cancel any active run. Latest known queued run: https://github.com/kajo411/nexcam/actions/runs/50733197718 (run #167); workflow-note update is also queued after commit `ff24affa`.
 - Build, emulator startup, and UI interaction are not yet verified for this feature. Do not claim filters are fully tested until build and emulator checks complete. Add a dedicated UI regression test and verify the visual filter output before considering this feature complete.
+
+
+## Filter build diagnosis update — 21 December 2026
+- First intermediate filter commit `f1b1ddf` failed Kotlin compilation because the initial UI wiring referenced the not-yet-added save callback, MediaViewer filter parameter, and PostCaptureLayout slot. Exact diagnostics were limited to those integration gaps.
+- Follow-up commit `3de8779` added the filter-controls slot, preview parameter, and filtered-copy save callback. Its build #166 passed Gradle compilation and launcher-icon packaging; KVM setup passed and the Android API 35 smoke test was running at the last check.
+- Follow-up commit `35a8aea` caches the filtered preview bitmap across unrelated recompositions. The workflow release-note commit is `ff24affa`; its build #168 also passed Gradle compilation, icon packaging, and KVM setup. Emulator smoke test was still running at the last check.
+- README filter documentation commit: `ac45b36`. Project-memory update commit: `babc907`.
+- Do not mark the feature complete yet: wait for #168 emulator smoke test and Beta release; then exercise the filter controls on an emulator with a captured image and verify a saved filtered copy.
