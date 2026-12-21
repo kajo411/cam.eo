@@ -1281,6 +1281,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp""",
     "camera filter selector Compose imports",
 )
@@ -1298,6 +1300,7 @@ replace_once(
         captureUiState = readyStateProvider,""",
     """    var selectedNexCamFilter by remember { mutableStateOf(NexCamLiveFilter.OFF) }
     var showNexCamFilters by remember { mutableStateOf(false) }
+    val nexCamHaptics = LocalHapticFeedback.current
     CompositionLocalProvider(LocalNexCamLiveFilter provides selectedNexCamFilter) {
     CaptureScaffold(
         captureUiState = readyStateProvider,""",
@@ -1367,19 +1370,27 @@ replace_once(
                 }
                 Row(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 16.dp, end = 16.dp)
+                        .align(Alignment.BottomCenter)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 112.dp)
                         .horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(onClick = { showNexCamFilters = !showNexCamFilters }) {
+                    Button(
+                        onClick = {
+                            nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showNexCamFilters = !showNexCamFilters
+                        }
+                    ) {
                         Text(if (showNexCamFilters) "CLOSE FILTERS" else "FILTER")
                     }
                     if (showNexCamFilters) {
                         NexCamLiveFilter.values().forEach { filter ->
                             FilterChip(
                                 selected = selectedNexCamFilter == filter,
-                                onClick = { selectedNexCamFilter = filter },
+                                onClick = {
+                                    nexCamHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    selectedNexCamFilter = filter
+                                },
                                 label = { Text(filter.label) },
                                 modifier = Modifier.padding(start = 6.dp)
                             )
