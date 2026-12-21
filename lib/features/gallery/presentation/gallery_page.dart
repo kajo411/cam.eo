@@ -134,6 +134,10 @@ class _MediaDetailPageState extends State<_MediaDetailPage> {
   }
 
   Future<void> _readMetadata() async {
+    if (widget.file.path.toLowerCase().endsWith('.mp4')) {
+      if (mounted) setState(() => _metadataLoaded = true);
+      return;
+    }
     try {
       final bytes = await widget.file.readAsBytes();
       final metadata = await readExifFromBytes(bytes);

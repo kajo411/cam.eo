@@ -1,0 +1,8 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="#050505" />
+    </item>
+    <item
+        android:drawable="@drawable/ic_cam_eo"
+        android:gravity="center" />
+</layer-list>

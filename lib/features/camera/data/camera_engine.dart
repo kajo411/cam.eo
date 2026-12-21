@@ -179,6 +179,7 @@ class CameraEngine extends ChangeNotifier {
 
   Future<void> onLifecycleChanged(AppLifecycleState state) async {
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      if (recording && !busy) await stopRecording();
       if (mode == CameraMode.pro) {
         await _stopProPreview();
       } else {
@@ -372,6 +373,10 @@ class CameraEngine extends ChangeNotifier {
     try {
       await current.setZoomLevel(target);
       zoom = target;
+      const focalPresets = <int>[14, 23, 35, 50, 75, 90];
+      final equivalentFocal = target * 23;
+      focalLength = focalPresets.reduce((a, b) =>
+          (a - equivalentFocal).abs() <= (b - equivalentFocal).abs() ? a : b);
     } on CameraException catch (exception) {
       error = exception.description ?? 'Zoom is unavailable.';
     }
