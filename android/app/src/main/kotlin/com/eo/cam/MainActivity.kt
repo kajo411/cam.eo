@@ -47,9 +47,9 @@ class MainActivity : FlutterActivity() {
                 "isoMax" to iso?.upper,
                 "exposureMinNs" to exposure?.lower,
                 "exposureMaxNs" to exposure?.upper,
-                "minimumFocusDistance" to focus,
-                "focalLengthsMm" to focalLengths?.toList(),
-                "apertures" to apertures?.toList(),
+                "minimumFocusDistance" to focus?.toDouble(),
+                "focalLengthsMm" to focalLengths?.map { it.toDouble() },
+                "apertures" to apertures?.map { it.toDouble() },
                 "androidVersion" to Build.VERSION.SDK_INT
             )
         } catch (error: Exception) {

@@ -52,7 +52,7 @@ class CameraTopBar extends StatelessWidget {
               onTap: onGrid,
             ),
             _TopIcon(
-              icon: Icons.tilt_shift,
+              icon: Icons.straighten,
               selected: levelEnabled,
               tooltip: 'Level',
               onTap: onLevel,

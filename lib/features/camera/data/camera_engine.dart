@@ -4,6 +4,7 @@ import 'dart:ui' show Offset;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 
