@@ -12,11 +12,9 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
     project.evaluationDependsOn(":app")
-}
 
-subprojects {
-    afterEvaluate {
-        if (name == "camera_android_camerax") {
+    if (name == "camera_android_camerax") {
+        plugins.withId("com.android.library") {
             dependencies.add(
                 "implementation",
                 "androidx.concurrent:concurrent-futures:1.2.0"
